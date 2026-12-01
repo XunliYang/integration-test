@@ -1,0 +1,14 @@
+{
+  "name": "openan-portal-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright E2E FIT cases for the openan-portal (unified pluggable web portal).",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^20.11.0"
+  }
+}
