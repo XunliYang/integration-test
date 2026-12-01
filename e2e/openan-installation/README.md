@@ -203,7 +203,12 @@ Unlike service packages, **there is no suite-level install/uninstall**: every ca
 
 ## Prerequisites
 
-1. Python 3.10+ with `pytest` and `pexpect` (wizard-driven cases require a pty driver; Linux only).
+1. Python 3.10+ and the repository's virtual environment `e2e/.venv`, created from
+   `e2e/requirements.txt` (`pytest`, `pexpect` for the wizard-driven pty cases; Linux only):
+
+   ```bash
+   cd e2e && python -m venv .venv && ./.venv/bin/python -m pip install -r requirements.txt
+   ```
 2. The `openan-installation` repository checked out locally (`OPENAN_INSTALL_REPO_PATH`) with the required install scripts executable.
 3. Machine profile set per host:
     - `online-vm` — networked Linux VM (Debian/Ubuntu or CentOS/RHEL/openEuler families, sudo) for the binary one-click line;
@@ -339,10 +344,11 @@ From the repository root:
 ```bash
 cp e2e/.env.template e2e/.env   # fill real values on the target host
 cd e2e
-pytest openan-installation/ -v                 # all cases applicable to this host profile
-pytest openan-installation/ -m smoke -v         # batch-1 P0 set
-pytest openan-installation/test_binary_install.py -v   # single file
-pytest openan-installation/ -m FIT-openan-installation-binary-install-001   # single case
+python -m venv .venv && ./.venv/bin/python -m pip install -r requirements.txt   # once
+./.venv/bin/python -m pytest openan-installation/                 # all cases applicable to this host profile
+./.venv/bin/python -m pytest openan-installation/ -m smoke        # batch-1 P0 set
+./.venv/bin/python -m pytest openan-installation/test_binary_install.py   # single file
+./.venv/bin/python -m pytest openan-installation/ -m FIT-openan-installation-binary-install-001   # single case
 ```
 
 Run **one feature directory per pytest invocation**: every feature package exposes a top-level `utils` package, and pytest's default import mode would let the first package on `sys.path` shadow the others. `conftest.py` refuses to load when another package's `utils` is already imported.
