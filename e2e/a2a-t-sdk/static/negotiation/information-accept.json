@@ -1,0 +1,17 @@
+{
+  "template_uri": "Negotiation-T/information-negotiation/accept-reject/v1",
+  "kind": "information",
+  "content": {
+    "conclusion": "Accept",
+    "items": [
+      {
+        "name": "Energy saving area",
+        "value": "Region A"
+      },
+      {
+        "name": "Energy saving rate guarantee goal",
+        "value": "20Mbps"
+      }
+    ]
+  }
+}

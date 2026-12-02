@@ -1,0 +1,8 @@
+{
+  "flow": "authorization",
+  "decision_table": {
+    "low": "approve",
+    "medium": "manual",
+    "high": "deny"
+  }
+}

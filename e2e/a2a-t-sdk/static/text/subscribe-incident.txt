@@ -1,0 +1,1 @@
+Subscribe to incident notifications for RAN faults with critical level.

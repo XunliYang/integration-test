@@ -1,0 +1,7 @@
+{
+  "flow": "negotiation",
+  "type": "feasibility",
+  "propose": {
+    "content": "negotiation/feasibility-alternative-propose.json"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "template_uri": "Authorization-T/authorization-policy-management/v1",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "authorization_policy_operation_type": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "network_operation_authorization_policy_list": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "data": {
+    "authorization_policy_operation_type": "query authorization policy",
+    "network_operation_authorization_policy_list": null
+  }
+}

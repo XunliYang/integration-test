@@ -1,0 +1,13 @@
+{
+  "flow": "negotiation",
+  "type": "information",
+  "propose": {
+    "content": "negotiation/information-propose.round1.json"
+  },
+  "server_rounds": [
+    {
+      "round": 3,
+      "content": "negotiation/information-propose.round3.json"
+    }
+  ]
+}

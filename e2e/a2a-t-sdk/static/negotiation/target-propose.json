@@ -1,0 +1,21 @@
+{
+  "template_uri": "Negotiation-T/target-negotiation/propose/v1",
+  "kind": "target",
+  "content": {
+    "target_negotiation_description": "Clarify the target of the energy saving task",
+    "intent_understanding": [
+      {
+        "name": "Intent",
+        "value": "Create a RAN energy saving task for Region A"
+      }
+    ],
+    "alignment_and_clarification": null,
+    "request_for_clarification": [
+      {
+        "name": "Area",
+        "value": "Which region should be optimized?"
+      }
+    ],
+    "target_confirm_request": null
+  }
+}

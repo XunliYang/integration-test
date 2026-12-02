@@ -1,0 +1,9 @@
+{
+  "flow": "negotiation",
+  "type": "information",
+  "propose": {
+    "content": "negotiation/information-propose.json"
+  },
+  "on_accept": "abort",
+  "abort": "negotiation/abort-by-server.json"
+}

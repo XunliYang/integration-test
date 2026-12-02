@@ -1,0 +1,8 @@
+{
+  "template_uri": "Negotiation-T/feasibility-negotiation/accept-reject/v1",
+  "kind": "feasibility",
+  "content": {
+    "conclusion": "Accept",
+    "feasibility_summary": "The adjusted goal is feasible"
+  }
+}

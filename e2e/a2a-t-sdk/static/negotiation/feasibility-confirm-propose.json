@@ -1,0 +1,11 @@
+{
+  "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+  "kind": "feasibility",
+  "content": {
+    "feasibility_negotiation_description": "The assessment is feasible",
+    "action": "REQUEST_FEASIBILITY_EVALUATION",
+    "contents_to_evaluate": null,
+    "infeasibility_details_and_proposal": null,
+    "feasibility_confirm_request": "Please confirm that the adjusted goal can be executed"
+  }
+}

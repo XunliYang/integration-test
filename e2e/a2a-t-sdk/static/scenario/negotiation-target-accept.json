@@ -1,0 +1,7 @@
+{
+  "flow": "negotiation",
+  "type": "target",
+  "propose": {
+    "content": "negotiation/target-propose.json"
+  }
+}

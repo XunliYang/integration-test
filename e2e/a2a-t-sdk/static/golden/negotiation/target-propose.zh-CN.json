@@ -1,0 +1,13 @@
+{
+  "name": "target-propose",
+  "language": "zh-CN",
+  "performative": "PROPOSE",
+  "template_uri": "Negotiation-T/target-negotiation/propose/v1",
+  "prompt_text": "## 目标协商\nClarify the target of the energy saving task\n\n## 意图理解陈述\n1. Intent：Create a RAN energy saving task for Region A\n\n## 待澄清内容\n1. Area：Which region should be optimized?",
+  "negotiation_context": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "round": 1,
+    "maxRounds": 5,
+    "performative": "PROPOSE"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "template_uri": "Negotiation-T/feasibility-negotiation/accept-reject/v1",
+  "kind": "feasibility",
+  "content": {
+    "conclusion": "Reject",
+    "feasibility_summary": "The goal cannot be achieved with the available resources"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "policy-add": {
+    "data": {
+      "authorization_policy_operation_type": "add authorization policy",
+      "network_operation_authorization_policy_list": "service complaint diagnosis / service recovery / tunnel optimization / 2026-12-01T12:00:00Z ~ 2030-12-18T12:00:00Z"
+    }
+  },
+  "policy-modify": {
+    "data": {
+      "authorization_policy_operation_type": "modify authorization policy",
+      "network_operation_authorization_policy_list": "7d8c7b00-3c8c-4f9e-9b1e-9b17b6a3e5c3 / validity period: 2026-12-01T12:00:00Z ~ 2031-12-18T12:00:00Z"
+    }
+  },
+  "policy-delete": {
+    "data": {
+      "authorization_policy_operation_type": "delete authorization policy",
+      "network_operation_authorization_policy_list": "7d8c7b00-3c8c-4f9e-9b1e-9b17b6a3e5c3"
+    }
+  },
+  "policy-query": {
+    "data": {
+      "authorization_policy_operation_type": "query authorization policy",
+      "network_operation_authorization_policy_list": null
+    }
+  }
+}

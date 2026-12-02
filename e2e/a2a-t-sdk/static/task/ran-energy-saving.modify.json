@@ -1,0 +1,52 @@
+{
+  "template_uri": "Task-T/network-layer/ran-energy-saving/v1",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "operation_type": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_description": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_object": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_target": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_context": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "expected_output": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "data": {
+    "operation_type": "Modify",
+    "task_description": "Execute the energy-saving task for Region A",
+    "task_object": "Area: Region A",
+    "task_target": "energy saving gain target: 20%",
+    "task_context": "Energy saving time range: start time \"08:00:00\", end time \"12:00:00\"",
+    "expected_output": "the wireless network energy saving result"
+  }
+}

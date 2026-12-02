@@ -1,0 +1,118 @@
+# Compose project of the a2a-t-sdk harness (compose mode, the default): the stub LLM, the reference agents, the
+# harness CLI and the sample services. The test runner only needs Docker; every case directory is bind-mounted into
+# the containers (/case for the CLI, /evidence for the agents) through A2AT_CASE_DIR, which the runner sets per command.
+# The agents and the samples listen on the ports the runner reaches them on, so one A2AT_AGENT_PORT_BASE and
+# A2AT_MOCK_LLM_PORT serve both the Compose network and the host.
+name: a2at-sdk
+
+networks:
+  a2at:
+
+x-python-image: &python-image
+  image: a2at-harness:latest
+  build:
+    context: ../..
+    dockerfile: support/compose/Dockerfile.harness
+    args:
+      A2AT_SDK_PYTHON_REF: ${A2AT_SDK_PYTHON_REF:-f768f5d}
+
+x-harness-environment: &harness-environment
+  A2AT_STACK_MODE: compose
+  A2AT_MOCK_LLM_PORT: ${A2AT_MOCK_LLM_PORT:-18099}
+  A2AT_AGENT_PORT_BASE: ${A2AT_AGENT_PORT_BASE:-18080}
+  A2AT_LLM_API_KEY: ${A2AT_LLM_API_KEY:-}
+  A2AT_SDK_PYTHON_REF: ${A2AT_SDK_PYTHON_REF:-f768f5d}
+  A2AT_SDK_JAVA_REF: ${A2AT_SDK_JAVA_REF:-6f28698}
+  A2AT_COMMAND_TIMEOUT: ${A2AT_COMMAND_TIMEOUT:-600}
+
+x-sample-image: &sample-image
+  image: a2at-sample-python:latest
+  build:
+    context: ../..
+    dockerfile: support/compose/Dockerfile.sample-python
+    args:
+      A2AT_SDK_PYTHON_REF: ${A2AT_SDK_PYTHON_REF:-f768f5d}
+
+x-sample-environment: &sample-environment
+  PYTHONPATH: /app/support:/sample/fault-management/src
+  A2AT_SAMPLE_REGISTRY_PORT: ${A2AT_SAMPLE_REGISTRY_PORT:-5001}
+  A2AT_SAMPLE_PORT: ${A2AT_SAMPLE_PORT:-8000}
+  A2AT_SAMPLE_WEBHOOK_PORT: ${A2AT_SAMPLE_WEBHOOK_PORT:-9000}
+
+services:
+  mock-llm:
+    <<: *python-image
+    environment: *harness-environment
+    command: ["python", "-m", "a2at.stubllm", "--host", "0.0.0.0", "--port", "${A2AT_MOCK_LLM_PORT:-18099}",
+              "--scripts-dir", "/app/static/stub/python", "--static-dir", "/app/static"]
+    ports:
+      - "127.0.0.1:${A2AT_MOCK_LLM_PORT:-18099}:${A2AT_MOCK_LLM_PORT:-18099}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ['A2AT_MOCK_LLM_PORT'], timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [a2at]
+
+  a2at-agent-python:
+    <<: *python-image
+    environment: *harness-environment
+    command: ["python", "-m", "a2at.agent.app", "--host", "0.0.0.0", "--port", "${A2AT_AGENT_PORT_BASE:-18080}",
+              "--stack", "python", "--scenario", "${A2AT_SCENARIO:-validate-only}",
+              "--env-path", "/evidence/agent.env", "--evidence", "/evidence/agent.jsonl",
+              "--advertise-host", "a2at-agent-python"]
+    ports:
+      - "127.0.0.1:${A2AT_AGENT_PORT_BASE:-18080}:${A2AT_AGENT_PORT_BASE:-18080}"
+    volumes:
+      - ${A2AT_CASE_DIR:-/tmp/a2at-case}:/evidence
+    networks: [a2at]
+
+  # Runs on demand (docker compose run --rm a2at-harness a2at-ref-client ...); it has no long-running command.
+  a2at-harness:
+    <<: *python-image
+    environment: *harness-environment
+    command: ["a2at-ref-client", "--help"]
+    volumes:
+      - ${A2AT_CASE_DIR:-/tmp/a2at-case}:/case
+    networks: [a2at]
+
+  # Repository samples of the Python SDK: the fault-management quick start (registry, server, client) and the
+  # ran-energy-saving demo. The samples bind 0.0.0.0-side ports named in their .env; the ports are the same inside
+  # and outside the network, so the runner reaches them on 127.0.0.1.
+  sample-py-registry:
+    <<: *sample-image
+    environment: *sample-environment
+    entrypoint: ["python", "-m", "a2at.sample_env", "--env-dir", "/sample", "--registry-host", "sample-py-registry", "--server-host", "sample-py-server", "--"]
+    command: ["python", "-m", "agentcard_example.registry_main"]
+    working_dir: /sample
+    ports:
+      - "127.0.0.1:${A2AT_SAMPLE_REGISTRY_PORT:-5001}:${A2AT_SAMPLE_REGISTRY_PORT:-5001}"
+    networks: [a2at]
+
+  sample-py-server:
+    <<: *sample-image
+    environment: *sample-environment
+    entrypoint: ["python", "-m", "a2at.sample_env", "--env-dir", "/sample", "--registry-host", "sample-py-registry", "--server-host", "sample-py-server", "--"]
+    command: ["python", "-m", "server_example.server_main"]
+    working_dir: /sample
+    ports:
+      - "127.0.0.1:${A2AT_SAMPLE_PORT:-8000}:${A2AT_SAMPLE_PORT:-8000}"
+    networks: [a2at]
+
+  sample-py-client:
+    <<: *sample-image
+    environment: *sample-environment
+    entrypoint: ["python", "-m", "a2at.sample_env", "--env-dir", "/sample", "--registry-host", "sample-py-registry", "--server-host", "sample-py-server", "--"]
+    command: ["python", "-m", "client_example.client_main"]
+    working_dir: /sample
+    networks: [a2at]
+
+  sample-py-ran-energy-saving:
+    <<: *sample-image
+    environment: *sample-environment
+    entrypoint: ["python", "-m", "a2at.sample_env", "--env-dir", "/sample", "--"]
+    command: ["python", "run_demo.py"]
+    working_dir: /sample/ran-energy-saving
+    ports:
+      - "127.0.0.1:${A2AT_SAMPLE_WEBHOOK_PORT:-9000}:${A2AT_SAMPLE_WEBHOOK_PORT:-9000}"
+    networks: [a2at]

@@ -1,0 +1,24 @@
+{
+  "template_uri": "Task-T/network-layer/ipran-service-assurance/v1",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "task_object": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_context": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "data": {
+    "task_object": "Area: Region C",
+    "task_context": "Latency violation reported on tunnel 7"
+  }
+}

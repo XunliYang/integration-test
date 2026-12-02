@@ -1,0 +1,272 @@
+{
+  "Negotiation-T/information-negotiation/propose/v1": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ]
+        },
+        "minItems": 1
+      },
+      "relationship": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ]
+  },
+  "Negotiation-T/information-negotiation/accept-reject/v1": {
+    "type": "object",
+    "properties": {
+      "conclusion": {
+        "type": "string",
+        "enum": [
+          "Accept",
+          "Reject"
+        ]
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ]
+        },
+        "minItems": 1
+      }
+    },
+    "required": [
+      "conclusion",
+      "items"
+    ]
+  },
+  "Negotiation-T/target-negotiation/propose/v1": {
+    "type": "object",
+    "properties": {
+      "target_negotiation_description": {
+        "type": "string"
+      },
+      "intent_understanding": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ]
+        }
+      },
+      "alignment_and_clarification": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ]
+        }
+      },
+      "request_for_clarification": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ]
+        }
+      },
+      "target_confirm_request": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "target_negotiation_description"
+    ]
+  },
+  "Negotiation-T/target-negotiation/accept-reject/v1": {
+    "type": "object",
+    "properties": {
+      "conclusion": {
+        "type": "string",
+        "enum": [
+          "Accept",
+          "Reject"
+        ]
+      },
+      "confirmed_intent": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "failure_reason": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "conclusion"
+    ]
+  },
+  "Negotiation-T/feasibility-negotiation/propose/v1": {
+    "type": "object",
+    "properties": {
+      "feasibility_negotiation_description": {
+        "type": "string"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "REQUEST_FEASIBILITY_EVALUATION",
+          "PROPOSE_ALTERNATIVE_ON_FAILURE"
+        ]
+      },
+      "contents_to_evaluate": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ]
+        }
+      },
+      "infeasibility_details_and_proposal": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ]
+        }
+      },
+      "feasibility_confirm_request": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "feasibility_negotiation_description"
+    ]
+  },
+  "Negotiation-T/feasibility-negotiation/accept-reject/v1": {
+    "type": "object",
+    "properties": {
+      "conclusion": {
+        "type": "string",
+        "enum": [
+          "Accept",
+          "Reject"
+        ]
+      },
+      "feasibility_summary": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "conclusion"
+    ]
+  },
+  "Negotiation-T/common/abort/v1": {
+    "type": "object",
+    "properties": {
+      "termination_reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "termination_reason"
+    ]
+  }
+}

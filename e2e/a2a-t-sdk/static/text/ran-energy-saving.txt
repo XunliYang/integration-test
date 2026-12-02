@@ -1,0 +1,1 @@
+Create a RAN energy saving task for Region A with an energy saving gain target of 15%.

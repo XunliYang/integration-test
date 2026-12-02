@@ -1,0 +1,24 @@
+{
+  "template_uri": "Task-T/network-layer/private-line-complaint/v1",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "task_object": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_context": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "data": {
+    "task_object": "Area: Region B",
+    "task_context": "The customer reports an interruption since 09:00"
+  }
+}

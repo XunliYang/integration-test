@@ -1,0 +1,16 @@
+{
+  "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+  "kind": "feasibility",
+  "content": {
+    "feasibility_negotiation_description": "The goal is infeasible, an alternative is proposed",
+    "action": "PROPOSE_ALTERNATIVE_ON_FAILURE",
+    "contents_to_evaluate": null,
+    "infeasibility_details_and_proposal": [
+      {
+        "name": "Conflict",
+        "value": "rate guarantee goal conflicts with the power outage duration"
+      }
+    ],
+    "feasibility_confirm_request": null
+  }
+}

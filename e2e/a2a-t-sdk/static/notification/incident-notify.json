@@ -1,0 +1,38 @@
+{
+  "template_uri": "Notification-T/network-layer/subscribe-incident/v1",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "notification_topic": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "subscribe_condition": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "notification_data_format": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "data": {
+    "notification_topic": "RAN fault",
+    "subscribe_condition": "incident level: critical",
+    "notification_data_format": "incident name, incident level, network element"
+  },
+  "payload": {
+    "incident_id": "INC-2026-0001",
+    "incident_name": "HUAWEI40-SPE 1-TPA1EG24-15 link down",
+    "incident_level": "critical",
+    "incident_network_element": "HUAWEI40-SPE",
+    "incident_summary": "The connected peer network element on HUAWEI40-SPE 1-TPA1EG24-15 is down."
+  }
+}

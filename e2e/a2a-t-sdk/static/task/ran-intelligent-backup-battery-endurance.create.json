@@ -1,0 +1,52 @@
+{
+  "template_uri": "Task-T/network-layer/ran-intelligent-backup-battery-endurance/v1",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "operation_type": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_description": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_object": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_target": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "task_context": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "expected_output": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "data": {
+    "operation_type": "Create",
+    "task_description": "Create the backup battery endurance task",
+    "task_object": "Area: Region D",
+    "task_target": "backup battery endurance: 4 hours",
+    "task_context": null,
+    "expected_output": null
+  }
+}

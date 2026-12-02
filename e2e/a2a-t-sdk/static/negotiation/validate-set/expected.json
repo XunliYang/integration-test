@@ -1,0 +1,124 @@
+{
+  "information-propose": {
+    "template_uri": "Negotiation-T/information-negotiation/propose/v1",
+    "performative": "PROPOSE",
+    "data": {
+      "items": [
+        {
+          "name": "Energy saving area",
+          "value": "Region A"
+        },
+        {
+          "name": "Energy saving rate guarantee goal",
+          "value": "20Mbps"
+        }
+      ],
+      "relationship": "AND",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  },
+  "information-accept": {
+    "template_uri": "Negotiation-T/information-negotiation/accept-reject/v1",
+    "performative": "ACCEPT",
+    "data": {
+      "conclusion": "Accept",
+      "items": [
+        {
+          "name": "Energy saving area",
+          "value": "Region A"
+        },
+        {
+          "name": "Energy saving rate guarantee goal",
+          "value": "20Mbps"
+        }
+      ],
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  },
+  "information-abort": {
+    "template_uri": "Negotiation-T/common/abort/v1",
+    "performative": "ABORT",
+    "data": {
+      "termination_reason": "Requested region is outside the client's authority",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  },
+  "target-propose": {
+    "template_uri": "Negotiation-T/target-negotiation/propose/v1",
+    "performative": "PROPOSE",
+    "data": {
+      "target_negotiation_description": "Clarify the target of the energy saving task",
+      "intent_understanding": [
+        {
+          "name": "Intent",
+          "value": "Create a RAN energy saving task for Region A"
+        }
+      ],
+      "request_for_clarification": [
+        {
+          "name": "Area",
+          "value": "Which region should be optimized?"
+        }
+      ],
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  },
+  "target-accept": {
+    "template_uri": "Negotiation-T/target-negotiation/accept-reject/v1",
+    "performative": "ACCEPT",
+    "data": {
+      "conclusion": "Accept",
+      "confirmed_intent": "Create a RAN energy saving task for Region A",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  },
+  "feasibility-propose": {
+    "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+    "performative": "PROPOSE",
+    "data": {
+      "feasibility_negotiation_description": "Evaluate whether the energy saving goal can be achieved",
+      "action": "REQUEST_FEASIBILITY_EVALUATION",
+      "contents_to_evaluate": [
+        {
+          "name": "Goal",
+          "value": "15% energy saving in Region A"
+        }
+      ],
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  },
+  "feasibility-accept": {
+    "template_uri": "Negotiation-T/feasibility-negotiation/accept-reject/v1",
+    "performative": "ACCEPT",
+    "data": {
+      "conclusion": "Accept",
+      "feasibility_summary": "The adjusted goal is feasible",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  },
+  "feasibility-reject": {
+    "template_uri": "Negotiation-T/feasibility-negotiation/accept-reject/v1",
+    "performative": "REJECT",
+    "data": {
+      "conclusion": "Reject",
+      "feasibility_summary": "The goal cannot be achieved with the available resources",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5
+    }
+  }
+}

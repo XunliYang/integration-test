@@ -1,0 +1,1 @@
+"## Authorization Policy Operation Type\nsuspend authorization policy\n"

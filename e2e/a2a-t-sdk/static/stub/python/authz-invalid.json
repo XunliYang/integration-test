@@ -1,0 +1,152 @@
+[
+  {
+    "kind": "slot_extraction",
+    "contains": "suspend authorization policy",
+    "response": {
+      "slots": {
+        "authorization_policy_operation_type": null,
+        "network_operation_authorization_policy_list": "7d8c7b00-3c8c-4f9e-9b1e-9b17b6a3e5c3"
+      },
+      "slot_errors": [
+        {
+          "slot_name": "authorization_policy_operation_type",
+          "code": "slot.constraint_violated",
+          "facts": {
+            "slot_label": "Authorization Policy Operation Type",
+            "actual": "suspend authorization policy"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "content_semantic",
+    "verdict": false,
+    "errors": [
+      {
+        "slot_name": "authorization_policy_operation_type",
+        "code": "slot.constraint_violated",
+        "facts": {
+          "slot_label": "Authorization Policy Operation Type",
+          "actual": "suspend authorization policy"
+        }
+      }
+    ]
+  },
+  {
+    "kind": "scenario_recognition",
+    "contains": "battery",
+    "response": {
+      "matched": true,
+      "scenario_code": "ran-intelligent-backup-battery-endurance",
+      "error_message": null
+    }
+  },
+  {
+    "kind": "scenario_recognition",
+    "contains": "incident",
+    "response": {
+      "matched": true,
+      "scenario_code": "subscribe-incident",
+      "error_message": null
+    }
+  },
+  {
+    "kind": "scenario_recognition",
+    "contains": "leased line",
+    "response": {
+      "matched": true,
+      "scenario_code": "private-line-complaint",
+      "error_message": null
+    }
+  },
+  {
+    "kind": "scenario_recognition",
+    "contains": "service recovery",
+    "response": {
+      "matched": true,
+      "scenario_code": "service-recovery",
+      "error_message": null
+    }
+  },
+  {
+    "kind": "scenario_recognition",
+    "contains": "energy",
+    "response": {
+      "matched": true,
+      "scenario_code": "ran-energy-saving",
+      "error_message": null
+    }
+  },
+  {
+    "kind": "slot_extraction",
+    "contains": "I need the energy saving area",
+    "response": {
+      "slots": {
+        "required_information_items": "Energy saving area"
+      },
+      "slot_errors": []
+    }
+  },
+  {
+    "kind": "slot_extraction",
+    "contains": "energy saving task",
+    "response": {
+      "slots": {
+        "operation_type": "Create",
+        "task_description": "Execute the energy-saving task for Region A",
+        "task_object": "Area: Region A",
+        "task_target": "energy saving gain target: 15%",
+        "task_context": null,
+        "expected_output": "the wireless network energy saving result"
+      },
+      "slot_errors": []
+    }
+  },
+  {
+    "kind": "slot_extraction",
+    "contains": "leased line complaint",
+    "response": {
+      "slots": {
+        "task_object": "Area: Region B",
+        "task_context": "The customer reports an interruption since 09:00"
+      },
+      "slot_errors": []
+    }
+  },
+  {
+    "kind": "slot_extraction",
+    "contains": "incident notifications",
+    "response": {
+      "slots": {
+        "notification_topic": "RAN fault",
+        "subscribe_condition": "incident level: critical",
+        "notification_data_format": "incident name, incident level, network element"
+      },
+      "slot_errors": []
+    }
+  },
+  {
+    "kind": "slot_extraction",
+    "contains": "service recovery events",
+    "response": {
+      "slots": {
+        "subscribe_condition": "subnetwork name: xx subnetwork",
+        "notification_data_format": "service recovery plan execution status, recovery plan name"
+      },
+      "slot_errors": []
+    }
+  },
+  {
+    "kind": "slot_extraction",
+    "slots_from_input": true
+  },
+  {
+    "kind": "content_semantic",
+    "params_from_prompt": true
+  },
+  {
+    "kind": "negotiation_semantic",
+    "params_from_prompt": true
+  }
+]

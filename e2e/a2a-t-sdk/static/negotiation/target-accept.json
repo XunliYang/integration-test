@@ -1,0 +1,9 @@
+{
+  "template_uri": "Negotiation-T/target-negotiation/accept-reject/v1",
+  "kind": "target",
+  "content": {
+    "conclusion": "Accept",
+    "confirmed_intent": "Create a RAN energy saving task for Region A",
+    "failure_reason": null
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "template_uri": "Notification-T/network-layer/service-recovery/v1",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "notification_topic": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "subscribe_condition": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "notification_data_format": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "data": {
+    "subscribe_condition": "subnetwork name: xx subnetwork",
+    "notification_data_format": "service recovery plan execution status, recovery plan name"
+  },
+  "payload": {
+    "recovery_plan_name": "tunnel optimization",
+    "recovery_status": "ended",
+    "recovery_plan_execution_status": "success"
+  }
+}

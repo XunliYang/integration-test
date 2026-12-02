@@ -1,0 +1,184 @@
+[
+  {
+    "name": "information-propose",
+    "kind": "information",
+    "performative": "PROPOSE",
+    "template_uri": "Negotiation-T/information-negotiation/propose/v1",
+    "content": "negotiation/information-propose.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "information-accept",
+    "kind": "information",
+    "performative": "ACCEPT",
+    "template_uri": "Negotiation-T/information-negotiation/accept-reject/v1",
+    "content": "negotiation/information-accept.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "REJECT"
+    }
+  },
+  {
+    "name": "information-reject",
+    "kind": "information",
+    "performative": "REJECT",
+    "template_uri": "Negotiation-T/information-negotiation/accept-reject/v1",
+    "content": "negotiation/information-reject.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "information-abort",
+    "kind": "information",
+    "performative": "ABORT",
+    "template_uri": "Negotiation-T/common/abort/v1",
+    "content": "negotiation/abort.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "target-propose",
+    "kind": "target",
+    "performative": "PROPOSE",
+    "template_uri": "Negotiation-T/target-negotiation/propose/v1",
+    "content": "negotiation/target-propose.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "target-accept",
+    "kind": "target",
+    "performative": "ACCEPT",
+    "template_uri": "Negotiation-T/target-negotiation/accept-reject/v1",
+    "content": "negotiation/target-accept.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "REJECT"
+    }
+  },
+  {
+    "name": "target-reject",
+    "kind": "target",
+    "performative": "REJECT",
+    "template_uri": "Negotiation-T/target-negotiation/accept-reject/v1",
+    "content": "negotiation/target-reject.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "target-abort",
+    "kind": "target",
+    "performative": "ABORT",
+    "template_uri": "Negotiation-T/common/abort/v1",
+    "content": "negotiation/abort.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "feasibility-propose",
+    "kind": "feasibility",
+    "performative": "PROPOSE",
+    "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+    "content": "negotiation/feasibility-evaluation-propose.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "feasibility-accept",
+    "kind": "feasibility",
+    "performative": "ACCEPT",
+    "template_uri": "Negotiation-T/feasibility-negotiation/accept-reject/v1",
+    "content": "negotiation/feasibility-accept.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "REJECT"
+    }
+  },
+  {
+    "name": "feasibility-reject",
+    "kind": "feasibility",
+    "performative": "REJECT",
+    "template_uri": "Negotiation-T/feasibility-negotiation/accept-reject/v1",
+    "content": "negotiation/feasibility-reject.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "feasibility-abort",
+    "kind": "feasibility",
+    "performative": "ABORT",
+    "template_uri": "Negotiation-T/common/abort/v1",
+    "content": "negotiation/abort.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "feasibility-propose-alternative",
+    "kind": "feasibility",
+    "performative": "PROPOSE",
+    "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+    "content": "negotiation/feasibility-alternative-propose.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  },
+  {
+    "name": "feasibility-propose-confirm",
+    "kind": "feasibility",
+    "performative": "PROPOSE",
+    "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+    "content": "negotiation/feasibility-confirm-propose.json",
+    "context": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "round": 1,
+      "maxRounds": 5,
+      "performative": "ACCEPT"
+    }
+  }
+]

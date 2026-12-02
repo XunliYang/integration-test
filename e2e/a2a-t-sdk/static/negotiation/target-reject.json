@@ -1,0 +1,9 @@
+{
+  "template_uri": "Negotiation-T/target-negotiation/accept-reject/v1",
+  "kind": "target",
+  "content": {
+    "conclusion": "Reject",
+    "confirmed_intent": null,
+    "failure_reason": "The clarified intent does not match the request"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "feasibility-propose-alternative",
+  "language": "zh-CN",
+  "performative": "PROPOSE",
+  "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+  "prompt_text": "## 可行性协商\nThe goal is infeasible, an alternative is proposed\n\n## 评估不可行时的详情和提案\n1. Conflict：rate guarantee goal conflicts with the power outage duration",
+  "negotiation_context": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "round": 1,
+    "maxRounds": 5,
+    "performative": "PROPOSE"
+  }
+}

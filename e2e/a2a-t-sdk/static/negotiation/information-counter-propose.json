@@ -1,0 +1,13 @@
+{
+  "template_uri": "Negotiation-T/information-negotiation/propose/v1",
+  "kind": "information",
+  "content": {
+    "items": [
+      {
+        "name": "Energy saving rate guarantee goal",
+        "value": "25Mbps"
+      }
+    ],
+    "relationship": null
+  }
+}

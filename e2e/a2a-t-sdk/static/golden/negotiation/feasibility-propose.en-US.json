@@ -1,0 +1,13 @@
+{
+  "name": "feasibility-propose",
+  "language": "en-US",
+  "performative": "PROPOSE",
+  "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+  "prompt_text": "## Feasibility Negotiation\nEvaluate whether the energy saving goal can be achieved\n\n## Under Evaluation Description\n1. Goal: 15% energy saving in Region A",
+  "negotiation_context": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "round": 1,
+    "maxRounds": 5,
+    "performative": "PROPOSE"
+  }
+}

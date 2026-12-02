@@ -1,0 +1,23 @@
+{
+  "flow": "notification",
+  "template_uri": "Notification-T/network-layer/service-recovery/v1",
+  "artifact_name": "ref.notification",
+  "phases": [
+    {
+      "messages": 1,
+      "artifacts": 0,
+      "final_state": "submitted",
+      "notify": {
+        "content": "notification/recovery-notify.json"
+      }
+    },
+    {
+      "messages": 2,
+      "artifacts": 5,
+      "final_state": "completed",
+      "notify": {
+        "content": "notification/recovery-notify.json"
+      }
+    }
+  ]
+}

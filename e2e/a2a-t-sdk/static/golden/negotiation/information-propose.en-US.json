@@ -1,0 +1,13 @@
+{
+  "name": "information-propose",
+  "language": "en-US",
+  "performative": "PROPOSE",
+  "template_uri": "Negotiation-T/information-negotiation/propose/v1",
+  "prompt_text": "## Information Negotiation\nPlease supplement the relevant content based on [Required Information Items](#required-information-items).\n\n## Required Information Items\n1. Energy saving area: Region A\n2. Energy saving rate guarantee goal: 20Mbps\nRelationship between missing items: AND",
+  "negotiation_context": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "round": 1,
+    "maxRounds": 5,
+    "performative": "PROPOSE"
+  }
+}

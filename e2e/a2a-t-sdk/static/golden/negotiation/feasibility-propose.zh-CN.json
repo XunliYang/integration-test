@@ -1,0 +1,13 @@
+{
+  "name": "feasibility-propose",
+  "language": "zh-CN",
+  "performative": "PROPOSE",
+  "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+  "prompt_text": "## 可行性协商\nEvaluate whether the energy saving goal can be achieved\n\n## 待评估内容说明\n1. Goal：15% energy saving in Region A",
+  "negotiation_context": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "round": 1,
+    "maxRounds": 5,
+    "performative": "PROPOSE"
+  }
+}

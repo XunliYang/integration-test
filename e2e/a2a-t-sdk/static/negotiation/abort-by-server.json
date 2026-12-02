@@ -1,0 +1,7 @@
+{
+  "template_uri": "Negotiation-T/common/abort/v1",
+  "kind": "common",
+  "content": {
+    "termination_reason": "The task cannot start before the target is confirmed"
+  }
+}

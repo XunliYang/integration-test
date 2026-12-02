@@ -1,0 +1,27 @@
+# Image of the Python pieces of the harness: the stub LLM, the Python reference agent and the harness CLI.
+# Build context: e2e/a2a-t-sdk (the Dockerfile lives in support/compose).
+FROM python:3.12-slim
+
+ARG A2AT_SDK_PYTHON_REF=f768f5d
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/support \
+    A2AT_STACK_MODE=compose
+
+# a2a-sdk is the A2A binding the reference agent and the reference client talk through; the SDK comes from its
+# repository at the pinned revision, exactly as process mode installs it.
+# The same hash-pinned packages as the bootstrapped environment of process mode, then the SDK of the pinned revision.
+COPY support/requirements/python-stack.lock /tmp/python-stack.lock
+RUN pip install --no-cache-dir --require-hashes -r /tmp/python-stack.lock \
+    && pip install --no-cache-dir --no-deps "git+https://github.com/project-openan/a2a-t-sdk-python.git@${A2AT_SDK_PYTHON_REF}"
+
+COPY support /app/support
+COPY static /app/static
+
+# The harness commands the case steps name.
+RUN for command in a2at-ref-client:a2at.ref_client a2at-ref-check:a2at.ref_check a2at-wait:a2at.wait; do \
+        name=${command%%:*}; module=${command##*:}; \
+        printf '#!/bin/sh\nexec python -m %s "$@"\n' "$module" > "/usr/local/bin/$name" && chmod +x "/usr/local/bin/$name"; \
+    done
+
+WORKDIR /app
+CMD ["python", "-m", "a2at.ref_client", "--help"]

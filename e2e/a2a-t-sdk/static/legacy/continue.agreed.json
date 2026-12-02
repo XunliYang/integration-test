@@ -1,0 +1,9 @@
+{
+  "context": {
+    "negotiationType": "information",
+    "negotiationId": "22222222-2222-4222-8222-222222222222",
+    "round": 1,
+    "status": "AGREED"
+  },
+  "contentText": "Energy saving area: Region A"
+}

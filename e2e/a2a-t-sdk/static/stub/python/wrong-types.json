@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "extract_information_propose",
+    "response": {
+      "items": "Region A",
+      "relationship": 5
+    }
+  }
+]

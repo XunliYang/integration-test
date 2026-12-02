@@ -1,0 +1,6 @@
+{
+  "flow": "negotiation",
+  "type": "information",
+  "on_client_propose": "accept",
+  "accept_content": "negotiation/information-accept.json"
+}

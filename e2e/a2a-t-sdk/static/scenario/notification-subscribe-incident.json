@@ -1,0 +1,10 @@
+{
+  "flow": "notification",
+  "template_uri": "Notification-T/network-layer/subscribe-incident/v1",
+  "artifact_name": "ref.incident",
+  "count": 3,
+  "final_state": "working",
+  "notify": {
+    "content": "notification/incident-notify.json"
+  }
+}

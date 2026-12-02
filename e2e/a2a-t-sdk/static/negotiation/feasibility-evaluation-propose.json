@@ -1,0 +1,16 @@
+{
+  "template_uri": "Negotiation-T/feasibility-negotiation/propose/v1",
+  "kind": "feasibility",
+  "content": {
+    "feasibility_negotiation_description": "Evaluate whether the energy saving goal can be achieved",
+    "action": "REQUEST_FEASIBILITY_EVALUATION",
+    "contents_to_evaluate": [
+      {
+        "name": "Goal",
+        "value": "15% energy saving in Region A"
+      }
+    ],
+    "infeasibility_details_and_proposal": null,
+    "feasibility_confirm_request": null
+  }
+}

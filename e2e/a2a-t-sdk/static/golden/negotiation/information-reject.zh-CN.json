@@ -1,0 +1,13 @@
+{
+  "name": "information-reject",
+  "language": "zh-CN",
+  "performative": "REJECT",
+  "template_uri": "Negotiation-T/information-negotiation/accept-reject/v1",
+  "prompt_text": "## 信息协商结果\nReject\n\n## 信息协商结果内容\n1. Reason：Region A is not managed by this client",
+  "negotiation_context": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "round": 1,
+    "maxRounds": 5,
+    "performative": "REJECT"
+  }
+}

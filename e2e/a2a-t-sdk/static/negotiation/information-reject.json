@@ -1,0 +1,13 @@
+{
+  "template_uri": "Negotiation-T/information-negotiation/accept-reject/v1",
+  "kind": "information",
+  "content": {
+    "conclusion": "Reject",
+    "items": [
+      {
+        "name": "Reason",
+        "value": "Region A is not managed by this client"
+      }
+    ]
+  }
+}

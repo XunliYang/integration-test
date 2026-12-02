@@ -1,0 +1,12 @@
+# Direct third-party dependencies of the Python stack. a2a-t-sdk itself is installed from its checkout at
+# A2AT_SDK_PYTHON_REF and is therefore not listed; its own dependencies (jsonschema, python-dotenv, openai) are.
+#
+# Regenerate the lock file (needs pip-tools): pip-compile --generate-hashes --strip-extras -o python-stack.lock python-stack.in
+a2a-sdk==1.1.2
+httpx>=0.28.1
+python-dotenv>=1.1.0
+uvicorn>=0.34
+sse-starlette>=3.4.4
+protobuf>=6.30.2,<7
+openai
+jsonschema>=4.23.0

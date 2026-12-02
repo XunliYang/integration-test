@@ -1,0 +1,13 @@
+{
+  "template_uri": "Negotiation-T/information-negotiation/propose/v1",
+  "kind": "information",
+  "content": {
+    "items": [
+      {
+        "name": "Energy saving time range",
+        "value": "00:00-07:00"
+      }
+    ],
+    "relationship": null
+  }
+}

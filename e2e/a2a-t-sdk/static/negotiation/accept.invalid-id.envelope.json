@@ -1,0 +1,10 @@
+{
+  "https://projects.tmforum.org/a2aproject/telecommunication/extensions/Negotiation-T/v1": "## Information Negotiation Result\nAccept\n\n## Information Negotiation Result Content\n1. Energy saving area: Region A\n2. Energy saving rate guarantee goal: 20Mbps",
+  "templateUri": "Negotiation-T/information-negotiation/accept-reject/v1",
+  "negotiationContext": {
+    "id": "not-a-uuid",
+    "round": 1,
+    "maxRounds": 5,
+    "performative": "ACCEPT"
+  }
+}

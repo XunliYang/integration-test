@@ -1,0 +1,34 @@
+{
+  "ran-energy-saving.create": {
+    "data": {
+      "operation_type": "Create",
+      "task_description": "Execute the energy-saving task for Region A",
+      "task_object": "Area: Region A",
+      "task_target": "energy saving gain target: 15%",
+      "task_context": "Energy saving time range: start time \"08:00:00\", end time \"12:00:00\"",
+      "expected_output": "the wireless network energy saving result"
+    }
+  },
+  "private-line-complaint": {
+    "data": {
+      "task_object": "Area: Region B",
+      "task_context": "The customer reports an interruption since 09:00"
+    }
+  },
+  "ipran-service-assurance": {
+    "data": {
+      "task_object": "Area: Region C",
+      "task_context": "Latency violation reported on tunnel 7"
+    }
+  },
+  "ran-intelligent-backup-battery-endurance.create": {
+    "data": {
+      "operation_type": "Create",
+      "task_description": "Create the backup battery endurance task",
+      "task_object": "Area: Region D",
+      "task_target": "backup battery endurance: 4 hours",
+      "task_context": null,
+      "expected_output": null
+    }
+  }
+}

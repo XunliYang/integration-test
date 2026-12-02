@@ -1,0 +1,17 @@
+{
+  "template_uri": "Negotiation-T/information-negotiation/propose/v1",
+  "kind": "information",
+  "content": {
+    "items": [
+      {
+        "name": "Energy saving area",
+        "value": "Region A"
+      },
+      {
+        "name": "Energy saving rate guarantee goal",
+        "value": "20Mbps"
+      }
+    ],
+    "relationship": "AND"
+  }
+}
