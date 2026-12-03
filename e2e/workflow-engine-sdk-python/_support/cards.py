@@ -26,15 +26,26 @@ def interface_url(card: dict, protocol_binding: str = "HTTP+JSON") -> str:
     return ""
 
 
-def task_t_content(instruction: str) -> object:
-    """A deterministic A2A-T Task-T payload, as a host ControlPoint builds it."""
+def task_t_content(instruction: str, agent_name: str = "") -> object:
+    """A deterministic A2A-T Task-T payload, as a host ControlPoint builds it.
+
+    The mockagent instances reject a Task-T request whose metadata lacks
+    ``templateUri`` plus the prompt keyed under the template protocol's
+    extension URI, so the payload carries both. The default template per
+    agent follows the instances' stub-variant bindings.
+    """
     from a2a.types import Part
     from workflow_engine import A2ATExtension, MessageContent
 
     uri = A2ATExtension.TASK_T.uri
+    templates = {
+        "mockagent_an-l4-ran-agent": "Task-T/network-layer/ran-energy-saving/v1",
+        "mockagent_an-l4-service-assurance-agent": "Task-T/network-layer/private-line-complaint/v1",
+    }
+    template_uri = templates.get(agent_name, "Task-T/network-layer/private-line-complaint/v1")
     return MessageContent(
         parts=(Part(text=instruction),),
-        metadata={uri: instruction},
+        metadata={"templateUri": template_uri, uri: instruction},
         extensions=frozenset({uri}),
     )
 

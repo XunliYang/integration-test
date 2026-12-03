@@ -67,7 +67,7 @@ class TaskTControlPoint(RecordingControlPoint):
     async def on_task(self, request) -> MessageContent:
         self.order.append(request.step_name)
         self.task_requests.append(request)
-        return cards.task_t_content(request.instruction or "fit prompt")
+        return cards.task_t_content(request.instruction or "fit prompt", agent_name=request.agent_name)
 
 
 @case("FIT-workflow-engine-sdk-task-dispatch-005", priority="P2", execution="full",
@@ -82,7 +82,7 @@ async def test_task_dispatch_005_absent_agent_fails_without_protocol_traffic(pso
         wire.append(request.url)
 
     control = TaskTControlPoint()
-    async with httpx.AsyncClient(trust_env=False, event_hooks={"request": [capture]}) as http:
+    async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(connect=10, read=120, write=10, pool=10), event_hooks={"request": [capture]}) as http:
         transport = A2ATransport(
             agent_cards=[_card(RAN_AGENT, "http://127.0.0.1:1")], httpx_client=http,
             send_timeout_seconds=5,
@@ -219,7 +219,7 @@ async def test_task_dispatch_008_extension_gate_rejects_before_protocol_exchange
         wire.append(request.url)
 
     async def run(card: dict, control: ControlPoint):
-        async with httpx.AsyncClient(trust_env=False, event_hooks={"request": [capture]}) as http:
+        async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(connect=10, read=120, write=10, pool=10), event_hooks={"request": [capture]}) as http:
             transport = A2ATransport(agent_cards=[card], httpx_client=http, send_timeout_seconds=5)
             try:
                 stream = [event async for event in execute_psop(
@@ -293,7 +293,7 @@ async def _dispatch_live(psop_dir, agents, *, aggregate=False):
         finished.append(result)
 
     try:
-        async with httpx.AsyncClient(trust_env=False, event_hooks={"request": [capture]}) as http:
+        async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(connect=10, read=120, write=10, pool=10), event_hooks={"request": [capture]}) as http:
             transport = A2ATransport(seed, httpx_client=http, send_timeout_seconds=30)
             try:
                 assert set(transport.agent_names) == set(by_name)
