@@ -84,9 +84,21 @@ Case source: [`docs/plans/26-winter/testcases-openan-installation.csv`](../../do
 | `DFX-openan-installation-compatibility-002` | Runtime auto-install adapts to the distro family | online-vm (fresh VM) | 🚧 batch 5 |
 | `DFX-openan-installation-compatibility-003` | Binary offline package selects wheels by host architecture | offline-node (fresh VM, binary) | 🚧 batch 5 |
 
+### Batch 6 — LLM reconfiguration after installation (this delivery)
+
+The cases deploy against the suite's own LLM stub (`utils/llm_stub.py`), move the stack to another chat model and API key through the installer's documented procedure, revoke the old key at the stub and ask registry-center for a semantic query: the key and model the stub then receives are the ones the running service holds.
+
+| Case ID | Verifies | Env profile | Status |
+| --- | --- | --- | --- |
+| `FIT-openan-installation-helm-values-002` | A redeploy with changed LLM settings (`install.sh --values`) applies model and key | cluster-ops | 🚧 batch 6 |
+| `FIT-openan-installation-helm-values-003` | A redeploy with a rotated LLM key only applies the new key | cluster-ops | 🚧 batch 6 |
+| `FIT-openan-installation-offline-k8s-003` | The offline installer re-run applies changed LLM settings after the key Secret is deleted | offline-node (K8s) | 🚧 batch 6 |
+| `FIT-openan-installation-offline-k8s-004` | The offline installer re-run keeps the LLM key when its Secret is not deleted | offline-node (K8s) | 🚧 batch 6 |
+| `FIT-openan-installation-llm-config-003` | Re-running `configure_llm.sh` on an installed stack applies the new settings | online-vm | 🚧 batch 6 |
+
 ### Coverage
 
-All 51 reviewed cases have automation code and an `Automated Test` entry in the case table (36 P0/P1 cases in batches 1–4, 15 P2 cases in batch 5). Cases whose preconditions need special hosts or clusters skip with an explicit reason until the matching `OPENAN_INSTALL_*` switch is set.
+All 56 cases in the table have automation code and an `Automated Test` entry (40 P0/P1 cases in batches 1-4 and 6, 16 P2 cases in batches 5 and 6). Cases whose preconditions need special hosts or clusters skip with an explicit reason until the matching `OPENAN_INSTALL_*` switch is set.
 
 ### Files
 
@@ -114,6 +126,8 @@ Test modules are grouped by installation line (`binary/`, `binary-offline/`, `im
 | `binary/test_binary_security.py` | DFX security-001 | API key masking in interactive `configure_llm.sh` |
 | `binary/test_binary_serviceability.py` | DFX serviceability-001/003/004 | Idempotent re-run; forced uninstall; cancelled interactive uninstall |
 | `binary/test_binary_testability.py` | DFX testability-002 | PID/kill-command summary and log files |
+| `utils/llm_stub.py`, `utils/llm_reconfig.py` | FIT helm-values-002/003, offline-k8s-003/004, llm-config-003 | OpenAI-compatible LLM stub that records the key and model of every request; shared steps of the LLM reconfiguration cases |
+| `binary/test_llm_reconfigure.py` | FIT llm-config-003 | `configure_llm.sh` re-run on an installed stack |
 | `binary/test_llm_config.py` | FIT llm-config-001/002 | LLM configuration validation and write |
 | `binary-offline/test_binary_offline.py` | FIT binary-offline-001, DFX serviceability-008 | Binary offline tarball install and uninstall |
 | `image-build/test_build.py` | FIT local-build-001/002, binary-pack-001, DFX compatibility-001 | build.sh, build-offline.sh and pack.sh drivers |
@@ -128,11 +142,13 @@ Test modules are grouped by installation line (`binary/`, `binary-offline/`, `im
 | `helm/test_helm_probes.py` | DFX testability-001 | Probe contract rendering and pod readiness |
 | `helm/test_helm_reliability.py` | DFX reliability-002/004/005 | hostPath fallback, MetalLB auto-provision, NodePort entry |
 | `helm/test_helm_serviceability.py` | DFX serviceability-007 | Uninstall keeps runtime PVCs until data cleanup is confirmed |
+| `helm/test_helm_llm_upgrade.py` | FIT helm-values-002/003 | In-place redeploy with changed LLM settings or a rotated key |
 | `helm/test_helm_values.py` | FIT helm-values-001, frontend-select-001 | Non-interactive `--values` deploy; frontend type selection |
 | `offline-k8s/test_offline_https.py` | DFX security-002 | Offline in-cluster HTTPS with generated CA |
 | `offline-k8s/test_offline_k8s.py` | FIT offline-k8s-001 | Offline K8s bundle install |
 | `offline-k8s/test_offline_k8s_diagnosability.py` | DFX diagnosability-001 | check-env fault injection |
 | `offline-k8s/test_offline_k8s_registry.py` | FIT offline-k8s-002 | Local-registry image prefix in a values-only Helm install |
+| `offline-k8s/test_offline_k8s_llm_upgrade.py` | FIT offline-k8s-003/004 | Offline installer re-run with changed LLM settings; key Secret reuse |
 | `offline-k8s/test_offline_k8s_serviceability.py` | DFX serviceability-002, serviceability-005 | In-place re-run; full offline uninstall |
 | `offline-k8s/test_offline_tls.py` | DFX security-003, security-004 | Custom certificate Secrets; HTTPS disabled |
 
@@ -152,7 +168,9 @@ e2e/openan-installation/
 │   ├── helm_install.py           # online Helm wizard driver (pexpect)
 │   ├── offline_install.py        # offline K8s bundle driver, config copies, TLS probe
 │   ├── oc_auth.py                # admin token flow with first-boot password change
-│   └── agentcard.py              # sample AgentCard fixture and registry API helpers
+│   ├── agentcard.py              # sample AgentCard fixture and registry API helpers
+│   ├── llm_reconfig.py           # shared steps of the LLM reconfiguration cases
+│   └── llm_stub.py               # OpenAI-compatible LLM stub (records key and model, refuses revoked keys)
 ├── binary/
 │   ├── test_binary_compatibility.py
 │   ├── test_binary_filestore.py
@@ -163,7 +181,8 @@ e2e/openan-installation/
 │   ├── test_binary_security.py
 │   ├── test_binary_serviceability.py
 │   ├── test_binary_testability.py
-│   └── test_llm_config.py
+│   ├── test_llm_config.py
+│   └── test_llm_reconfigure.py
 ├── binary-offline/
 │   └── test_binary_offline.py
 ├── image-build/
@@ -181,12 +200,14 @@ e2e/openan-installation/
 │   ├── test_helm_probes.py
 │   ├── test_helm_reliability.py
 │   ├── test_helm_serviceability.py
-│   └── test_helm_values.py
+│   ├── test_helm_values.py
+│   └── test_helm_llm_upgrade.py
 └── offline-k8s/
     ├── test_offline_https.py
     ├── test_offline_k8s.py
     ├── test_offline_k8s_diagnosability.py
     ├── test_offline_k8s_registry.py
+    ├── test_offline_k8s_llm_upgrade.py
     ├── test_offline_k8s_serviceability.py
     └── test_offline_tls.py
 ```
@@ -307,6 +328,7 @@ OPENAN_INSTALL_DEDICATED_CLUSTER=
 | `OPENAN_INSTALL_REG_VERSION` | binary-version-001 | case skips (also when equal to the default `v1.0.0`) |
 | `OPENAN_INSTALL_REGISTRY_SRC` / `_ORCHESTRATION_SRC` | local-build-002 | case skips |
 | `OPENAN_INSTALL_FRESH_VM` | compatibility-002/003 | cases skip unless set to `1` |
+| `OPENAN_INSTALL_LLM_STUB_HOST`, `OPENAN_INSTALL_LLM_STUB_PORT` | helm-values-002/003, offline-k8s-003/004, llm-config-003 | address and port of the suite's LLM stub (`18995` by default); the cluster cases skip when the host is not set, the binary case uses `127.0.0.1` |
 | `OPENAN_INSTALL_PROBE_HOST` | security-005 | adjacent-machine probe is skipped; host-side probing still runs |
 | `OPENAN_INSTALL_BUILD_HOST` | local-build-001 | case skips unless set to `1` (build cases are opt-in) |
 | `OPENAN_INSTALL_BUILD_REGISTRY` | local-build-001 | case skips |
@@ -377,6 +399,7 @@ Timeout guidance: single install cases take 3–10 minutes; pass `-m smoke` in P
 - **Compose cases** (`utils/compose_install.py`): the configuration set (`config.env`, runtime env files, models, credential file) is generated by the test under `EVIDENCE_DIR/compose-config/` and installed with `scripts/install.sh --config <generated file>`; `install.sh --eval` and `gen-secrets.sh` are not used (see Known Product Defects #2 — offline-compose-001 is the only case that still exercises `--eval`). `reset_compose_state()` removes the SQL volume and the bind-mounted data after a case that must start from a first boot.
 - **serviceability-005**: `uninstall.sh` leaves the node's `/data/openan-*` directories in place by design; the case asserts that the listing is unchanged and that the manual-cleanup hint is printed.
 - **binary-sample-001 / binary-version-001**: the sample agents server is verified through the ports orchestration-center v1.0.0 really binds (8899-8907, 26335, 26336), not through the 8080 of the port table; `--reg-version` is checked against the `[MODE]` banner, the release archive URL and `.source-version`.
+- **LLM reconfiguration cases** (helm-values-002/003, offline-k8s-003/004, llm-config-003): the stack is deployed against the suite's LLM stub with fixed test keys (`utils/llm_reconfig.py`); the change goes through the installer's own procedure (`install.sh --values` with a changed copy of the wizard's values file, the offline installer re-run after `kubectl delete secret openan-llm-keys`, or `configure_llm.sh --reg --orc`). The changed values file is written next to the wizard's `deployment.generated.json` and removed by the cleanup; the only keys it adds are the fixed test keys.
 - **llm-config-002**: `configure_llm.sh` only shows the retry prompt when it is started without the full flag set, so the case drives it interactively (`run_binary_script`) and answers `skip` at the `Model [ … ]` retry prompt.
 - **serviceability-004**: the interactive `./uninstall.sh` is driven by `run_interactive` and answered `n` at `Proceed with uninstallation? [y/N]:`; the plan sections and the `[CANCEL]` line are asserted on the transcript.
 - **compatibility-002 / 003** (`OPENAN_INSTALL_FRESH_VM=1`): compatibility-002 runs the full-stack install because the Node.js resolver only runs for orchestration-center, probes the host's runtimes first with the installer's own gates (`python3.12`/`python3` at 3.12+, `node` at 20.19+) and then matches either the reuse lines (`[OK] Python <ver> (python3.12)` / `(python3)`, `[OK] Node.js v<ver>`) on a host that already has them or the Python/Node auto-install lines of the host's distro family on a host without them — the probed state is logged, so `test-run.log` shows which path a run really exercised; compatibility-003 matches the architecture detection lines and the `{arch} manylinux` wheel the offline installer installs.
@@ -386,7 +409,7 @@ Timeout guidance: single install cases take 3–10 minutes; pass `-m smoke` in P
 
 ## Known Product Defects
 
-The cases of defects 1-4 keep asserting the documented behaviour and **fail** until the product is fixed; they are not worked around. Defects 5 and 6 cannot be waited out inside one run, so their cases tolerate exactly the behaviour described below and still pass. File an issue in openan-installation for each defect and mark the cases of defects 1-4 `skip-temporarily` with the issue link once it exists.
+The cases of defects 1-4 keep asserting the documented behaviour and **fail** until the product is fixed; they are not worked around. Defects 5 and 6 cannot be waited out inside one run, so their cases tolerate exactly the behaviour described below and still pass. File an issue in openan-installation for each defect and mark the cases of defects 1-4 `skip-temporarily` with the issue link once it exists. Defects 7-9 are suspected from the source review of the installer and registry-center; their cases assert the documented behaviour, and the first run on the real hosts confirms or clears them.
 
 | # | Defect (openan-installation @ `e62e01e`, also present in `upstream/main` `f29c9f5`) | Affected cases |
 | --- | --- | --- |
@@ -396,6 +419,9 @@ The cases of defects 1-4 keep asserting the documented behaviour and **fail** un
 | 4 | With `HTTPS_ENABLED=false` registry-center still mounts the `tls-certs` volume, contrary to the QUICKSTART table (`offline-install/chart/templates/registry-center/deployment.yaml:119,143`) | security-004 (batch 5) |
 | 5 | The registry-center and orchestration-center Deployments start together with the bundled database and gate nothing on it (their `initContainers` only prepare directories); both services exit with a storage error until the database is reachable (registry-center: `verify_storage_ready()` in `agent_registry/start.py`; orchestration-center: `initialize_storage()` in `orchestrate/start.py`), which costs each of them three CrashLoopBackOff restarts on a fresh install | testability-001 (allows up to 3 restarts for these two Pods and then requires unchanged counts for 120 s) |
 | 6 | The online installer applies the IPAddressPool and L2Advertisement as soon as the MetalLB CRDs exist, before the validation webhook that serves them is Ready (`containerized/online-install/install.sh:409-421,458-478`; the MetalLB v0.16.1 webhooks use `failurePolicy: Fail`), so a fresh MetalLB install fails with a `failed calling webhook` InternalError from the API server and `install.sh` exits 1 | reliability-004 (reruns `install.sh` once after the `controller` Deployment is Ready) |
+| 7 | *(suspected, source review)* The online chart's Deployments carry a checksum of their ConfigMaps but none of the Secret that holds the LLM key, and registry-center builds its LLM instance once per process, so a redeploy that changes only the key updates the Secret without replacing the Pods (`containerized/online-install/openan-chart/templates/registry-center/deployment.yaml`, `registry-center/common/llm/llm.py`) | helm-values-003 (batch 6) |
+| 8 | *(suspected, source review)* The offline chart's Deployments carry no checksum annotations at all, so the installer re-run that changes the LLM settings updates the Secret and the models without replacing the Pods (`containerized/offline-install/chart/templates/registry-center/deployment.yaml`) | offline-k8s-003 (batch 6) |
+| 9 | *(suspected, source review)* `configure_llm.sh` writes `llm_config.json` but restarts no service, and the QUICKSTART does not name a restart, so the running services keep the previous LLM settings (`binary/one-click/configure_llm.sh`, `binary/one-click/QUICKSTART.md`) | llm-config-003 (batch 6) |
 
 ## Known Limitations
 

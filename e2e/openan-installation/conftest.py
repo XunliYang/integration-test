@@ -80,6 +80,11 @@ CASE_IDS = (
     "DFX-openan-installation-compatibility-002",
     "DFX-openan-installation-compatibility-003",
     "FIT-openan-installation-binary-pack-001",
+    "FIT-openan-installation-helm-values-002",
+    "FIT-openan-installation-helm-values-003",
+    "FIT-openan-installation-offline-k8s-003",
+    "FIT-openan-installation-offline-k8s-004",
+    "FIT-openan-installation-llm-config-003",
 )
 
 MARKER_NAMES = [
