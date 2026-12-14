@@ -36,9 +36,11 @@ def _post(base: str, path: str, payload: dict, cookie_jar=None, evidence_stem: s
         headers=JSON_HEADERS,
         cookie_jar=cookie_jar,
     )
-    body = redact(body)
     if evidence_stem:
-        save_evidence(f"{evidence_stem}-{path.replace('/', '_').strip('_')}", f"{status}\n{body}")
+        # The answer is masked only for the evidence file. The caller reads
+        # the access token from the unmasked answer: redact() also masks
+        # credential-named fields such as access_token.
+        save_evidence(f"{evidence_stem}-{path.replace('/', '_').strip('_')}", f"{status}\n{redact(body)}")
     return body, status
 
 
@@ -68,6 +70,9 @@ def get_admin_token(base: str, initial_password: str, evidence_stem: str | None 
 
     body, status, issued = _token(base, initial_password, evidence_stem=evidence_stem)
     if issued:
+        # The token is registered as soon as it is read, so that it is masked
+        # when a caller includes the answer in a message.
+        _register_access_token(body)
         return AdminToken(body, status, initial_password, changed=False)
 
     if status == "403" and PASSWORD_CHANGE_REQUIRED in body:
@@ -92,9 +97,22 @@ def get_admin_token(base: str, initial_password: str, evidence_stem: str | None 
         if change_status != "200":
             return AdminToken(change_body, change_status, initial_password, changed=False)
         body, status, _ = _token(base, changed_password, evidence_stem=evidence_stem)
+        if status == "200":
+            _register_access_token(body)
         return AdminToken(body, status, changed_password, changed=True)
 
     body, status, _ = _token(base, changed_password, evidence_stem=evidence_stem)
     if status == "200" and "access_token" in body:
+        _register_access_token(body)
         return AdminToken(body, status, changed_password, changed=False)
     return AdminToken(body, status, initial_password, changed=False)
+
+
+def _register_access_token(body: str) -> None:
+    """Register the access token of a token answer as a secret."""
+    try:
+        value = json.loads(body).get("access_token")
+    except (ValueError, AttributeError):
+        return
+    if isinstance(value, str) and value:
+        register_secret(value)

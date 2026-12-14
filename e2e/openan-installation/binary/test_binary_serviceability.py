@@ -6,9 +6,11 @@ import pytest
 
 from utils.binary_install import (
     SAMPLE_AGENTS_PORTS,
-    SAMPLE_ANSWERS,
     UNINSTALL_PORTS,
+    component_has_runtime_files,
     install_binary,
+    keep_sample_server_state,
+    llm_answers,
     uninstall_binary,
     wait_orchestration_up,
     wait_registry_up,
@@ -39,7 +41,10 @@ def _resolve_tool(name: str, *fallbacks: pathlib.Path) -> str:
 
 
 def _install_full_stack(cfg, *, start_sample: bool = False) -> str:
-    install = install_binary(cfg, answers=SAMPLE_ANSWERS if start_sample else None)
+    # The sample agents call the chat model, so an install that starts the
+    # examples server also configures the LLM.
+    answers = llm_answers(cfg, start_sample=True, both_projects=True) if start_sample else None
+    install = install_binary(cfg, answers=answers)
     assert install.exit_code == 0, install.output
     # The install script backgrounds the services and exits before they bind;
     # wait until the data-plane ports are listening so a subsequent uninstall
@@ -59,16 +64,27 @@ def test_binary_rerun_keeps_certificates_idempotent(require_profile, cleanup):
     cfg = install_config()
     cleanup.add("binary uninstall", uninstall_binary, cfg)
     _install_full_stack(cfg)
-    cert_paths = ["/etc/nginx/ssl/cert.pem", "/etc/nginx/ssl/key.pem"]
-    registry_ssl = cfg.binary_dir / "registry-center" / "etc" / "ssl"
-    assert registry_ssl.is_dir(), f"registry-center TLS directory not found: {registry_ssl}"
-    cert_paths += [str(item) for item in sorted(registry_ssl.glob("*")) if item.is_file()]
+    # The installer keeps the certificate of the public entry under
+    # /etc/nginx/ssl and the PKI that the services use to authenticate each
+    # other under /etc/nginx/pki/<role>. Re-running the installer must not
+    # regenerate any of them.
+    cert_paths = sorted(
+        str(item)
+        for directory in ("/etc/nginx/ssl", "/etc/nginx/pki")
+        for item in pathlib.Path(directory).rglob("*")
+        if item.is_file()
+    )
+    assert cert_paths, "no certificate files found under /etc/nginx/ssl or /etc/nginx/pki after the install"
     hashes_before = {path: file_sha256(path) for path in cert_paths}
     rerun = install_binary(cfg, evidence_stem="serviceability-001")
     assert rerun.exit_code == 0, rerun.output
     wait_registry_up()
     hashes_after = {path: file_sha256(path) for path in cert_paths}
     assert hashes_after == hashes_before, f"certificate files changed after re-run: {cert_paths}"
+    assert sorted(str(item) for directory in ("/etc/nginx/ssl", "/etc/nginx/pki")
+                  for item in pathlib.Path(directory).rglob("*") if item.is_file()) == cert_paths, (
+        "the set of certificate files changed after re-run"
+    )
     uninstall = uninstall_binary(cfg)
     assert uninstall.exit_code == 0, uninstall.output
 
@@ -82,29 +98,34 @@ def test_uninstall_force_removes_artifacts_keeps_tools(require_profile, cleanup)
     cfg = install_config()
     cleanup.add("binary uninstall", uninstall_binary, cfg)
     output = _install_full_stack(cfg, start_sample=True)
+    keep_sample_server_state("serviceability-003", output)
     assert "agents examples server:" in output, f"sample agents server was not started:\n{output[-1500:]}"
     assert wait_until(lambda: all(port_listening(port) for port in SAMPLE_AGENTS_PORTS), timeout=120), (
-        "sample agents server did not open all of its ports (8899-8907, 26335, 26336)"
+        "sample agents server did not open all of its ports (8904, 26335, 26336)"
     )
     uninstall = uninstall_binary(cfg)
     assert uninstall.exit_code == 0, uninstall.output
     # Services were confirmed listening before uninstall; all 14 ports must be
     # released. Agents share one process (samples.start_agents_server listens on
-    # 8899-8907/26335/26336; 8080 is only scanned by uninstall.sh), so they die
+    # 8904/26335/26336; 8080 is only scanned by uninstall.sh), so they die
     # together — assert each port.
     for port in UNINSTALL_PORTS:
         assert wait_until(lambda p=port: not port_listening(p), timeout=60), (
             f"port {port} still listening after uninstall"
         )
     assert not pathlib.Path("/etc/nginx/conf.d/openan.conf").exists()
-    # uninstall removes the cert files but leaves the (now empty) ssl dir;
-    # assert it is gone OR contains nothing.
-    ssl_dir = pathlib.Path("/etc/nginx/ssl")
-    assert not ssl_dir.exists() or not any(ssl_dir.iterdir()), (
-        f"unexpected leftover under /etc/nginx/ssl: {list(ssl_dir.iterdir())}"
+    # The default uninstall keeps the certificates of the public entry as PKI:
+    # a re-installation reuses them and --purge is what removes them. The
+    # uninstall reports this in its summary.
+    assert "/etc/nginx/ssl/ certificates" in uninstall.output and "[KEEP]" in uninstall.output, (
+        "the uninstall did not report the kept certificates:\n" + uninstall.output[-1500:]
     )
-    assert not (cfg.binary_dir / "registry-center").exists()
-    assert not (cfg.binary_dir / "orchestration-center").exists()
+    ssl_dir = pathlib.Path("/etc/nginx/ssl")
+    assert (ssl_dir / "cert.pem").is_file() and (ssl_dir / "key.pem").is_file(), (
+        f"the certificates of the public entry were not kept under {ssl_dir}"
+    )
+    assert not component_has_runtime_files(cfg, "registry-center")
+    assert not component_has_runtime_files(cfg, "orchestration-center")
     for name, argument, fallbacks in TOOL_COMMANDS:
         result = run([_resolve_tool(name, *fallbacks), argument], timeout=60)
         assert result.exit_code == 0, f"environment tool {name} is not preserved: {result.output}"
@@ -125,8 +146,11 @@ def test_interactive_uninstall_shows_plan_and_cancels_without_changes(require_pr
         evidence_stem="serviceability-004",
     )
     assert cancel.exit_code == 0, cancel.output
-    for section in ("OpenAN Uninstallation Plan", "Processes to kill:", "kill PID", "Nginx to stop/clean:",
-                    "Directories to delete:", "will be PRESERVED"):
+    # The plan lists the processes to kill, the units to disable and what the
+    # uninstall preserves; nginx is only cleaned because it keeps serving the
+    # other sites of the host.
+    for section in ("OpenAN Uninstallation Plan", "Processes to kill:", "kill PID", "Systemd units to disable/stop:",
+                    "Nginx to clean:", "Project directories:", "will be PRESERVED"):
         assert section in cancel.output, f"{section!r} missing from the uninstall plan:\n{cancel.output[-2000:]}"
     assert "[CANCEL] Uninstallation aborted." in cancel.output, cancel.output[-2000:]
     wait_registry_up()

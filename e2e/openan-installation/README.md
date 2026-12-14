@@ -110,7 +110,7 @@ Test modules are grouped by installation line (`binary/`, `binary-offline/`, `im
 | `binary/test_binary_install.py` | FIT binary-install-001, binary-components-001 | Binary one-click install main paths |
 | `binary/test_binary_options.py` | FIT binary-sample-001, binary-version-001 | `--sample` and `--reg-version` install options |
 | `binary/test_binary_regurl.py` | FIT binary-regurl-001/002 | Orchestration-only and full-stack registry URL handling |
-| `binary/test_binary_reliability.py` | DFX reliability-003 | Port conflict detection and cleanup |
+| `binary/test_binary_reliability.py` | DFX reliability-003 | Port conflict detection (an occupied service port refuses the install) |
 | `binary/test_binary_security.py` | DFX security-001 | API key masking in interactive `configure_llm.sh` |
 | `binary/test_binary_serviceability.py` | DFX serviceability-001/003/004 | Idempotent re-run; forced uninstall; cancelled interactive uninstall |
 | `binary/test_binary_testability.py` | DFX testability-002 | PID/kill-command summary and log files |
@@ -203,7 +203,7 @@ Unlike service packages, **there is no suite-level install/uninstall**: every ca
 
 ## Prerequisites
 
-1. Python 3.10+ with `pytest` and `pexpect` (wizard-driven cases require a pty driver; Linux only).
+1. Python 3.10+; the test dependencies (`pytest`, `pexpect`, `requests`) are installed into `e2e/.venv` from `e2e/requirements.txt` (see How to Run). Wizard-driven cases require a pty driver; Linux only.
 2. The `openan-installation` repository checked out locally (`OPENAN_INSTALL_REPO_PATH`) with the required install scripts executable.
 3. Machine profile set per host:
     - `online-vm` — networked Linux VM (Debian/Ubuntu or CentOS/RHEL/openEuler families, sudo) for the binary one-click line;
@@ -262,6 +262,9 @@ OPENAN_INSTALL_OFFLINE_COMPOSE_BUNDLE=
 OPENAN_INSTALL_OFFLINE_CONFIG_ENV=
 # Orchestration-only binary install: registry URL entered at the prompt (binary-regurl-001)
 OPENAN_INSTALL_REGISTRY_URL=
+# 1 when a reachable registry-center answers at OPENAN_INSTALL_REGISTRY_URL; the installer verifies
+# it before an orchestration-only install, so the case skips unless this is 1
+OPENAN_INSTALL_REGISTRY_URL_TESTABLE=
 # Binary offline install directory (install.sh plus dist/*.tar.gz, or the tarballs next to it)
 OPENAN_INSTALL_BINARY_OFFLINE_DIR=
 # Private registry (host:port) whose images offline-k8s-002 uses in the values file; empty = case skips
@@ -302,6 +305,7 @@ OPENAN_INSTALL_DEDICATED_CLUSTER=
 | `OPENAN_INSTALL_OFFLINE_K8S_BUNDLE` + `_OFFLINE_CONFIG_ENV` | offline-k8s-001, security-002 | cases skip when either is empty |
 | `OPENAN_INSTALL_OFFLINE_COMPOSE_BUNDLE` | offline-compose-001 | case skips on `offline-node` profile |
 | `OPENAN_INSTALL_REGISTRY_URL` | binary-regurl-001 | case skips |
+| `OPENAN_INSTALL_REGISTRY_URL_TESTABLE` | binary-regurl-001 | case skips unless `1` |
 | `OPENAN_INSTALL_BINARY_OFFLINE_DIR` | binary-offline-001, serviceability-008 (later: compatibility-003) | case skips |
 | `OPENAN_INSTALL_LOCAL_REGISTRY` | offline-k8s-002 | case skips |
 | `OPENAN_INSTALL_REG_VERSION` | binary-version-001 | case skips (also when equal to the default `v1.0.0`) |
@@ -311,7 +315,7 @@ OPENAN_INSTALL_DEDICATED_CLUSTER=
 | `OPENAN_INSTALL_BUILD_HOST` | local-build-001 | case skips unless set to `1` (build cases are opt-in) |
 | `OPENAN_INSTALL_BUILD_REGISTRY` | local-build-001 | case skips |
 | `OPENAN_INSTALL_BUILD_NAMESPACE` / `_BUILD_TAG` / `_BUILD_PLATFORMS` | build cases | defaults `project-openan` / `OPENAN_INSTALL_IMAGE_TAG` / `linux/amd64` |
-| `OPENAN_INSTALL_EXTERNAL_DB_TYPE` / `_HOST` / `_PORT` / `_PASSWORD` | db-type-003 | case skips |
+| `OPENAN_INSTALL_EXTERNAL_DB_TYPE` / `_HOST` / `_PORT` / `_PASSWORD` | db-type-003; the binary uninstall (`utils/binary_install.py`) | db-type-003 skips; the binary uninstall then keeps the rows an uninstall leaves in the database |
 | `OPENAN_INSTALL_DEDICATED_CLUSTER` | reliability-002/004/005 | cases skip unless set to `1` (they change cluster-wide state) |
 | `EVIDENCE_DIR` | all cases | defaults to `evidence/` relative to the working directory |
 
@@ -334,15 +338,17 @@ Every case carries its labels as pytest markers (strict mode is on; unregistered
 
 ## How to Run
 
-From the repository root:
+From the repository root (`e2e/.venv` is created once and shared with the other suites under `e2e/`):
 
 ```bash
 cp e2e/.env.template e2e/.env   # fill real values on the target host
 cd e2e
-pytest openan-installation/ -v                 # all cases applicable to this host profile
-pytest openan-installation/ -m smoke -v         # batch-1 P0 set
-pytest openan-installation/test_binary_install.py -v   # single file
-pytest openan-installation/ -m FIT-openan-installation-binary-install-001   # single case
+python -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python -m pytest openan-installation/                 # all cases applicable to this host profile
+./.venv/bin/python -m pytest openan-installation/ -m smoke         # batch-1 P0 set
+./.venv/bin/python -m pytest openan-installation/binary/test_binary_install.py   # single file
+./.venv/bin/python -m pytest openan-installation/ -m FIT-openan-installation-binary-install-001   # single case
 ```
 
 Run **one feature directory per pytest invocation**: every feature package exposes a top-level `utils` package, and pytest's default import mode would let the first package on `sys.path` shadow the others. `conftest.py` refuses to load when another package's `utils` is already imported.
@@ -351,32 +357,33 @@ Timeout guidance: single install cases take 3–10 minutes; pass `-m smoke` in P
 
 ## Case Behavior Notes
 
-- **Binary one-click**: interactive prompts are answered by anchored patterns (`utils/binary_install.py`). The default cases answer "n" to the sample-agents prompt and assert the summary does not list the agents server; `serviceability-003` starts it on purpose so the sample-agent ports are really occupied before the uninstall (orchestration-center v1.0.0 binds 8899-8907/26335/26336; `uninstall.sh` additionally scans 8080, which no sample server binds). The binary registry-center has no `/health` route, so readiness is checked through the query API (recorded in the case table).
+- **Binary one-click**: interactive prompts are answered by anchored patterns (`utils/binary_install.py`). The default cases answer "n" to the sample-agents prompt and assert the summary does not list the agents server; `serviceability-003` starts it on purpose so the sample-agent ports are really occupied before the uninstall (orchestration-center v1.0.2 binds 8904/26335/26336 for the Host Agent and the two SPN Domain Agents; its other sample cards are registered only and open no local port; `uninstall.sh` additionally scans 8080, which no sample server binds). The binary registry-center has no `/health` route, so readiness is checked through the query API (recorded in the case table).
 - **Online Helm wizard**: the driver answers every wizard prompt explicitly, including `Database` → `in-cluster` and `Database backend` → `postgresql`. The uninstall driver answers the three uninstall questions by their prompt text.
 - **testability-001**: registry-center and orchestration-center exit with a storage error until the bundled database is reachable and restart three times on a fresh install (Known Product Defect #5). The case allows up to `STARTUP_RESTART_TOLERANCE` (3) restarts for these two Pods, requires `RESTARTS 0` for every other Pod and requires every count to stay unchanged for `RESTART_SETTLE_SECONDS` (120); a count that still changes inside the window is a crash loop and fails.
 - **Offline K8s**: `install.sh` and `uninstall.sh` run with `--yes`, so the cleanup also removes PVCs/PVs, the namespace and the MetalLB pool and the next case starts from a clean cluster. The platform URL is taken from the installer's `Access URL:` line (HTTP or HTTPS depending on `INGRESS_HOST`).
 - **Offline compose**: the admin password is read from `runtime/compose.json` (the value the container actually receives). Because `scripts/uninstall.sh` keeps the SQL volume and bind-mounted data by design, the case removes them afterwards (`down --volumes`) so every run is a first boot.
 - **security-002**: the in-cluster HTTPS check runs in a temporary Pod that mounts the `openan-ingress-client` Secret, using the registry-center image; the Pod is deleted in-case.
 - **reliability-001**: card writes need a `vendor_agent` bearer credential; the case adds one to `openan-rc-credentials` (the wizard only provisions a `partner_service` token). The chart default `registry.signatureValidationEnabled=false` accepts the unsigned sample card.
-- **binary-regurl-001**: `OPENAN_INSTALL_REGISTRY_URL` is written to `server.conf` as entered; it does not have to be reachable for the case's assertions.
+- **binary-regurl-001**: `OPENAN_INSTALL_REGISTRY_URL` is written to `server.conf` as entered. The installer verifies that this registry-center is reachable before an orchestration-only install, so the case runs only when `OPENAN_INSTALL_REGISTRY_URL_TESTABLE=1` names a registry-center that is up.
 - **binary-filestore-001**: registry-center v1.0.0 stores the storage mode as `persistence.mode` in `etc/conf/persistence.conf` and exposes no access-token mechanism on the binary line, so the AgentCard is registered without one.
-- **reliability-003**: the placeholder is `python -m http.server 5000 --bind 127.0.0.1`, started by the test as the same user that runs the installer (`ss -ltnp` only shows the PIDs of that user's processes, and `free_port` can only kill them).
+- **reliability-003**: the placeholder is `python -m http.server 5000 --bind 127.0.0.1`, started by the test as the same user that runs the installer (`ss -ltnp` only shows the PIDs of that user's processes). The installer refuses to start registry-center on an occupied service port: it names the port and the occupying PID, exits with a non-zero code and leaves the listener running. The case requires exactly that and additionally that no service was started on the other service port.
 - **security-001**: assertions run on the raw, un-redacted transcript (`CommandResult.stdout`), so a real leak would be detected; that transcript is never written to the evidence directory.
 - **Binary offline** (`test_binary_offline.py`): `install.sh` and `uninstall.sh` print ANSI colour codes plus `✓`/`⚠`; their output is passed through `strip_ansi` before any assertion. An already extracted component directory is overwritten (the `Overwrite? (y/n):` prompt is answered `y`).
 - **Build cases** (`test_build.py`): opt-in through `OPENAN_INSTALL_BUILD_HOST=1`; `docker login` must be done beforehand. `build.sh registry` pushes to the custom registry for local-build-001; `build.sh registry orchestration` builds the multi-arch manifests for compatibility-001; `build-offline.sh --app-source build` uses the two source checkouts for local-build-002; `pack.sh` builds the binary bundles (dual-arch wheels in both bundles, npm cache in the orchestration-center bundle only) for binary-pack-001. Build artifacts are deleted by the case; pushed image tags are appended to `evidence/openan-installation/image-retention.log` instead of being deleted, because deleting a tag depends on the registry type.
 - **Configure-only wizard** (helm-values-001, db-type-001/002/003): `configure_online_helm()` answers `n` at `Deploy with this configuration?`; by then the wizard has already created `deployment.generated.json` and every Secret, so the cases continue with `./install.sh --values … --skip-build --skip-infra` or a direct `helm upgrade --install` exactly as the case table says.
-- **Database variants**: the wizard driver selects `postgresql`/`mysql` or the external SQL prompts (`OPENAN_INSTALL_EXTERNAL_DB_*`). The `Database` prompt must be answered `external`: `configure.py` lower-cases the input, so the displayed option text `external SQL` is rejected.
+- **Database variants**: the wizard driver selects `postgresql`/`mysql` or the external SQL prompts (`OPENAN_INSTALL_EXTERNAL_DB_*`). The `Database` prompt must be answered `external`: `configure.py` lower-cases the input, so the displayed option text `external SQL` is rejected. The wizard asks for the type, host and port only; the database names and users are those of the chart (`registry_center`/`registry` and `orchestration_center`/`opena2a_t`), so an external database must provide both users before db-type-003 runs.
+- **Binary uninstall and an external database**: `uninstall.sh` never touches an external database. orchestration-center creates the initial `admin` only on an empty user table, so an account that a previous case left behind keeps its changed password and the initial password of `config.env` no longer opens a session. `uninstall_binary()` therefore empties the tables a previous case leaves behind (`users` of orchestration-center; `agent_card` and `registry_events` of registry-center) after every uninstall, including a failed one. The default uninstall level is used on purpose: `--purge` would also remove `config.env` and the directory of a bundled database.
 - **MetalLB pool**: `uninstall.sh` always deletes `openan-pool`; cases that deploy without the wizard's infrastructure phase call `ensure_metallb_pool()` first so that a LoadBalancer address exists.
 - **Dedicated-cluster cases** (`OPENAN_INSTALL_DEDICATED_CLUSTER=1`): reliability-002 removes the default StorageClass annotation and restores it; reliability-004 deletes the `metallb-system` and `ingress-nginx` namespaces (plus the admission webhook) and lets the installer reinstall them; reliability-005 patches the ingress-nginx Service to NodePort 30080/30443 (a manual QUICKSTART step — the installer only prints the fallback address) and restores it. Without the switch these cases skip.
 - **reliability-004**: `install.sh` configures the MetalLB pool before the validation webhook that serves it is Ready, so a fresh MetalLB install fails with `failed calling webhook` (Known Product Defect #6). `install_online_helm()` recognises that failure in the infrastructure phase, waits for the `controller` Deployment in `metallb-system` and reruns `install.sh` once; the rerun's transcript is kept under a `-retry1` evidence stem.
 - **reliability-005**: the HTTPS entry `https://<node-IP>:30443/` is checked with certificate verification disabled (`curl -k`), like every other HTTPS check in this package; the certificate SAN for the node IP is not asserted.
 - **diagnosability-002**: the unreachable cluster is a temporary kubeconfig pointing at `https://127.0.0.1:1`, injected only into the installer's environment (`KUBECONFIG`); nothing on the ops machine is changed.
-- **Offline K8s driver** (`utils/offline_install.py`): `install.sh` always runs with `--yes`. `uninstall.sh` runs with `--yes` (yes to persistent-data cleanup, MetalLB pool removal and namespace deletion) unless the case passes explicit answers, which are piped to the script in prompt order. Cases that change a setting (diagnosability-001, security-003) work on a copy of `config.env` written under `EVIDENCE_DIR` (mode 0600); the operator's `config.env` is never modified.
+- **Offline K8s driver** (`utils/offline_install.py`): `install.sh` always runs with `--yes`. `uninstall.sh` runs with `--yes` (yes to persistent-data cleanup, MetalLB pool removal and namespace deletion) unless the case passes explicit answers, which are piped to the script in prompt order. The installer writes the settings of a run back to the config file it was given, so the operator's `config.env` changes with whichever case ran last. Every offline case therefore installs from its own copy of `config.env` written under `EVIDENCE_DIR` (mode 0600) with the HTTPS setting fixed for that case: `plain_http_config()` gives a copy with HTTPS off, and the cases that cover HTTPS set the switch on their copy themselves. The operator's `config.env` is never modified by the suite.
 - **In-cluster TLS probe** (security-002, security-003): a temporary Pod built from the registry-center image mounts the ingress-client Secret under test and opens `https://registry-center:5000/rest/v1/registry-center/agent-cards` with `ca.crt` as the trust anchor; the Pod is deleted in-case. registry-center v1.0.0 has no `/health` route (the chart's own probes use the query endpoint).
 - **offline-k8s-002**: the Secrets the chart references are created by a normal `scripts/install.sh` run; the release is then uninstalled with answers `y, n, n` so that the MetalLB pool and the namespace survive, and `example.values.yaml` (taken from the repository checkout, `<REG_HOST>` replaced) is deployed with plain Helm. On a cluster without a default StorageClass the hostPath settings are passed with `--set`.
 - **Compose cases** (`utils/compose_install.py`): the configuration set (`config.env`, runtime env files, models, credential file) is generated by the test under `EVIDENCE_DIR/compose-config/` and installed with `scripts/install.sh --config <generated file>`; `install.sh --eval` and `gen-secrets.sh` are not used (see Known Product Defects #2 — offline-compose-001 is the only case that still exercises `--eval`). `reset_compose_state()` removes the SQL volume and the bind-mounted data after a case that must start from a first boot.
 - **serviceability-005**: `uninstall.sh` leaves the node's `/data/openan-*` directories in place by design; the case asserts that the listing is unchanged and that the manual-cleanup hint is printed.
-- **binary-sample-001 / binary-version-001**: the sample agents server is verified through the ports orchestration-center v1.0.0 really binds (8899-8907, 26335, 26336), not through the 8080 of the port table; `--reg-version` is checked against the `[MODE]` banner, the release archive URL and `.source-version`.
+- **binary-sample-001 / binary-version-001**: the sample agents server is verified through the ports orchestration-center v1.0.2 really binds (8904, 26335, 26336), not through the 8080 of the port table; `--reg-version` is checked against the `[MODE]` banner, the release archive URL and `.source-version`.
 - **llm-config-002**: `configure_llm.sh` only shows the retry prompt when it is started without the full flag set, so the case drives it interactively (`run_binary_script`) and answers `skip` at the `Model [ … ]` retry prompt.
 - **serviceability-004**: the interactive `./uninstall.sh` is driven by `run_interactive` and answered `n` at `Proceed with uninstallation? [y/N]:`; the plan sections and the `[CANCEL]` line are asserted on the transcript.
 - **compatibility-002 / 003** (`OPENAN_INSTALL_FRESH_VM=1`): compatibility-002 runs the full-stack install because the Node.js resolver only runs for orchestration-center, probes the host's runtimes first with the installer's own gates (`python3.12`/`python3` at 3.12+, `node` at 20.19+) and then matches either the reuse lines (`[OK] Python <ver> (python3.12)` / `(python3)`, `[OK] Node.js v<ver>`) on a host that already has them or the Python/Node auto-install lines of the host's distro family on a host without them — the probed state is logged, so `test-run.log` shows which path a run really exercised; compatibility-003 matches the architecture detection lines and the `{arch} manylinux` wheel the offline installer installs.

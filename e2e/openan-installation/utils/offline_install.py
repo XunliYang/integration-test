@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
 from utils.env import InstallConfig
-from utils.shell import CommandResult, kubectl, kubectl_jsonpath, run, save_evidence
+from utils.shell import EVIDENCE_DIR, CommandResult, curl_request, kubectl, kubectl_jsonpath, run, save_evidence
 
 TLS_CHECK = (
     "import ssl, sys, urllib.request;"
@@ -63,6 +64,21 @@ def write_offline_config(bundle: Path, cfg: InstallConfig, directory: Path, **ov
     return target
 
 
+def plain_http_config(bundle: Path, cfg: InstallConfig, name: str) -> Path:
+    """Return a config copy with HTTPS off and no operator TLS Secrets named.
+
+    The installer writes the settings of a non-interactive run back to the
+    config file it was given, so the host config changes from case to case. A
+    case that does not cover HTTPS itself must not depend on that state: it
+    installs from a copy that says the same thing whichever case ran before.
+    """
+    return write_offline_config(
+        bundle, cfg, EVIDENCE_DIR / "offline-config" / name,
+        HTTPS_ENABLED="false", HTTPS_VERIFY_CLIENT="false",
+        RC_TLS_SECRET="", OC_TLS_SECRET="", INGRESS_CLIENT_SECRET="", PUBLIC_TLS_SECRET="",
+    )
+
+
 def _config_argument(bundle: Path, cfg: InstallConfig, config: Path | None) -> str:
     return str(config) if config else cfg.offline_config_env
 
@@ -108,6 +124,58 @@ def access_base(output: str) -> str:
     match = re.search(r"Access URL(?: \(NodePort\))?:\s*(https?://[^\s\"']+)", output)
     assert match, f"installer printed no Access URL:\n{output[-2000:]}"
     return match.group(1).rstrip("/")
+
+
+# The ingress controller answers 503 while the backing pods are not Ready, and
+# the installer returns before the last deployments finish rolling out.
+ENTRY_PATHS = {
+    "home": "/",
+    "registry": "/registry/rest/v1/registry-center/agent-cards",
+}
+
+
+def entry_state() -> str:
+    """Describe the Ingress objects and the LoadBalancer Services of the entry."""
+    ingresses = kubectl(["-n", "openan", "get", "ingress", "-o", "wide"])
+    services = kubectl(["get", "svc", "-A", "-l", "app.kubernetes.io/instance=ingress-nginx", "-o", "wide"])
+    return (
+        f"--- ingress ---\nexit={ingresses.exit_code}\n{ingresses.output}\n"
+        f"--- ingress-nginx services ---\nexit={services.exit_code}\n{services.output}"
+    )
+
+
+def wait_for_entry_ready(base: str, timeout: int = 120, interval: int = 3) -> str:
+    """Block until the Ingress objects have an address and every entry path stops answering 503.
+
+    Returns the evidence text: the address and the last status of each path, with
+    the elapsed time. On timeout the message carries `entry_state()` so that the
+    Ingress address and the ingress-nginx Service can be examined.
+    """
+    deadline = time.monotonic() + timeout
+    started = time.monotonic()
+    statuses: dict[str, str | None] = {name: None for name in ENTRY_PATHS}
+    addresses = []
+    address_of = "{range .items[*]}{.metadata.name}={.status.loadBalancer.ingress[0].ip}{'\\n'}{end}"
+    while True:
+        elapsed = round(time.monotonic() - started)
+        ingress = kubectl_jsonpath("ingress", address_of)
+        for name, path in ENTRY_PATHS.items():
+            _, status = curl_request("GET", f"{base}{path}", timeout=10)
+            statuses[name] = status
+        addresses = [line.split("=", 1)[1].strip() for line in ingress.stdout.splitlines() if line.strip()]
+        pending = [name for name, status in statuses.items() if status in (None, "503")]
+        if addresses and all(addresses) and not pending:
+            return (
+                f"--- entry ready after {elapsed}s ---\n{ingress.stdout}"
+                + "".join(f"{name}={statuses[name]}\n" for name in ENTRY_PATHS)
+            )
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(min(interval, max(0, deadline - time.monotonic())))
+    assert False, (
+        f"entry {base} not ready within {timeout}s; "
+        f"ingress addresses={addresses or 'none'}; statuses={statuses}\n{entry_state()}"
+    )
 
 
 def helm_revision() -> int:
@@ -175,8 +243,29 @@ def _delete_probe(pod: str, *, wait: bool) -> None:
             timeout=120)
 
 
+def wait_for_registry_ready(deploy: str = "registry-center", service: str = "registry-center", timeout: int = 300) -> str:
+    """Block until every replica of `deploy` is Ready and `service` has a ready endpoint.
+
+    The installer only checks that containers are Running, so a probe sent right
+    after it returns can still hit a registry-center that has not passed its
+    readiness probe yet. Returns the evidence text of both waits.
+    """
+    rollout = kubectl(["-n", "openan", "rollout", "status", f"deploy/{deploy}",
+                       f"--timeout={timeout}s"], timeout=timeout + 60)
+    endpoints = kubectl_jsonpath(f"endpoints/{service}", "{.subsets[*].addresses[*].ip}")
+    evidence = (
+        f"--- rollout ---\nexit={rollout.exit_code}\n{rollout.output}\n"
+        f"--- endpoints ---\nexit={endpoints.exit_code}\n{endpoints.output}\n"
+    )
+    assert rollout.exit_code == 0 and endpoints.stdout.strip(), (
+        f"{deploy} did not become ready within {timeout}s:\n{evidence}"
+    )
+    return evidence
+
+
 def https_probe(image: str, secret: str, pod: str = PROBE_POD, evidence_stem: str | None = None) -> str:
     """Run the TLS check in a temporary Pod mounting `secret` and return the evidence text."""
+    readiness = wait_for_registry_ready()
     manifest = json.dumps({
         "apiVersion": "v1",
         "kind": "Pod",
@@ -206,7 +295,7 @@ def https_probe(image: str, secret: str, pod: str = PROBE_POD, evidence_stem: st
     finally:
         _delete_probe(pod, wait=False)
     evidence = (
-        f"secret={secret}\nwait exit={waited.exit_code}\n{waited.output}\n"
+        f"secret={secret}\n{readiness}wait exit={waited.exit_code}\n{waited.output}\n"
         f"--- probe logs ---\n{logs.output}\n--- describe ---\n{details.output}"
     )
     if evidence_stem:

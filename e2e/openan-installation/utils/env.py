@@ -65,6 +65,9 @@ class InstallConfig:
     offline_compose_bundle: str
     offline_config_env: str
     registry_url: str
+    # True when a reachable registry-center answers at registry_url; the
+    # orchestration-only install verifies it before it starts.
+    external_registry_testable: bool
     binary_offline_dir: str
     build_host: bool
     build_registry: str
@@ -121,6 +124,7 @@ def install_config() -> InstallConfig:
         offline_compose_bundle=_setting("OPENAN_INSTALL_OFFLINE_COMPOSE_BUNDLE"),
         offline_config_env=_setting("OPENAN_INSTALL_OFFLINE_CONFIG_ENV"),
         registry_url=_setting("OPENAN_INSTALL_REGISTRY_URL"),
+        external_registry_testable=_flag("OPENAN_INSTALL_REGISTRY_URL_TESTABLE"),
         binary_offline_dir=_setting("OPENAN_INSTALL_BINARY_OFFLINE_DIR"),
         build_host=_flag("OPENAN_INSTALL_BUILD_HOST"),
         build_registry=_setting("OPENAN_INSTALL_BUILD_REGISTRY"),

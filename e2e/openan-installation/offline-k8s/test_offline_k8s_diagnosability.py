@@ -1,7 +1,7 @@
 import pytest
 
 from utils.helm_install import helm_releases, namespace_resources
-from utils.offline_install import check_offline_env, offline_k8s_bundle, write_offline_config
+from utils.offline_install import check_offline_env, offline_k8s_bundle, plain_http_config, write_offline_config
 from utils.env import install_config
 from utils.shell import EVIDENCE_DIR
 
@@ -28,7 +28,11 @@ def test_offline_check_env_reports_exact_fix_for_each_missing_prerequisite(requi
     assert "[FAIL]" in first.output, first.output
     assert "INSTALL_METALLB=true but METALLB_POOL is empty" in first.output, first.output
     assert "provide a routable internal range" in first.output, first.output
-    second = check_offline_env(bundle, cfg)
+    # The valid check must pass whichever HTTPS setting the host config
+    # currently carries, so it reads a copy with HTTPS off.
+    valid = plain_http_config(bundle, cfg, "diagnosability-001-valid")
+    cleanup.add("delete valid config copy", valid.unlink, missing_ok=True)
+    second = check_offline_env(bundle, cfg, config=valid)
     assert second.exit_code == 0, second.output
     assert "[FAIL]" not in second.output, second.output
     assert (helm_releases(), namespace_resources()) == before, "check-env changed cluster resources"

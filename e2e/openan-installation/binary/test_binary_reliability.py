@@ -1,12 +1,11 @@
-import re
 import subprocess
 import sys
 
 import pytest
 
-from utils.binary_install import install_binary, uninstall_binary, wait_registry_up
+from utils.binary_install import install_binary, uninstall_binary
 from utils.env import install_config
-from utils.shell import http_status, listening_pids, process_cmdline, wait_until
+from utils.shell import listening_pids, port_listening, wait_until
 
 pytestmark = [
     getattr(pytest.mark, "openan-installation"),
@@ -29,6 +28,12 @@ def _start_placeholder() -> subprocess.Popen:
 @getattr(pytest.mark, "DFX-openan-installation-reliability-003")
 @getattr(pytest.mark, "26-winter")
 def test_port_conflict_is_detected_and_cleared_before_service_start(require_profile, cleanup):
+    """An occupied service port makes the installer stop without touching the listener.
+
+    The installer does not own the process that holds the port, so it refuses
+    to start the service on it and leaves the process running. The case name
+    is the identifier of the test case table.
+    """
     require_profile("online-vm")
     cfg = install_config()
     placeholder = _start_placeholder()
@@ -40,14 +45,20 @@ def test_port_conflict_is_detected_and_cleared_before_service_start(require_prof
     assert placeholder_pid in listening_pids(CONFLICT_PORT)
     cleanup.add("binary uninstall", uninstall_binary, cfg)
     install = install_binary(cfg, evidence_stem="reliability-003")
-    assert install.exit_code == 0, install.output
-    assert re.search(r"Port 5000 is in use, killing PID\(s\):\s*\d+", install.output), install.output[-2000:]
-    wait_registry_up()
-    assert placeholder.poll() is not None, "the placeholder still owns port 5000"
-    owners = listening_pids(CONFLICT_PORT)
-    assert owners and placeholder_pid not in owners, f"port 5000 owners after install: {sorted(owners)}"
-    for pid in owners:
-        assert "agent_registry.start" in process_cmdline(pid), f"port 5000 is owned by an unexpected process {pid}"
-    assert http_status(f"http://127.0.0.1:{CONFLICT_PORT}/rest/v1/registry-center/agent-cards") == "200"
+    assert install.exit_code != 0, f"the installer did not refuse the occupied port:\n{install.output[-2000:]}"
+    assert "registry-center port 5000 is already occupied; refusing to kill its listener" in install.output, install.output[-2000:]
+    assert f"Occupying PID(s): {placeholder_pid}" in install.output, install.output[-2000:]
+    assert placeholder.poll() is None, "the installer stopped the process that holds port 5000"
+    assert listening_pids(CONFLICT_PORT) == {placeholder_pid}, (
+        f"port 5000 owners after the refused install: {sorted(listening_pids(CONFLICT_PORT))}"
+    )
+    assert not port_listening(5001), "the installer started a service although it refused the occupied port"
     uninstall = uninstall_binary(cfg)
     assert uninstall.exit_code == 0, uninstall.output
+    # The installer leaves the listener alone, so this case owns its removal:
+    # cleanup actions only run for a failed case.
+    placeholder.kill()
+    placeholder.wait(timeout=30)
+    assert not wait_until(lambda: bool(listening_pids(CONFLICT_PORT)), timeout=1) and not port_listening(CONFLICT_PORT), (
+        "port 5000 is still in use after the placeholder was stopped"
+    )

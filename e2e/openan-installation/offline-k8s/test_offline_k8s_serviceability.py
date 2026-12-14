@@ -6,6 +6,7 @@ from utils.offline_install import (
     hostpath_dirs,
     install_offline_k8s,
     offline_k8s_bundle,
+    plain_http_config,
     pvc_names,
     secret_data,
     uninstall_offline_k8s,
@@ -33,19 +34,21 @@ def test_offline_installer_rerun_upgrades_release_in_place(require_profile, clea
     require_profile("offline-node")
     cfg = install_config()
     bundle = offline_k8s_bundle(cfg)
-    cleanup.add("offline k8s uninstall", uninstall_offline_k8s, bundle, cfg)
-    install = install_offline_k8s(bundle, cfg, evidence_stem="serviceability-002-first")
+    config = plain_http_config(bundle, cfg, "serviceability-002")
+    cleanup.add("delete config copy", config.unlink, missing_ok=True)
+    cleanup.add("offline k8s uninstall", uninstall_offline_k8s, bundle, cfg, config)
+    install = install_offline_k8s(bundle, cfg, config=config, evidence_stem="serviceability-002-first")
     assert install.exit_code == 0, install.output
     _wait_offline_pods()
     revision, pvcs, credentials = helm_revision(), pvc_names(), secret_data("openan-db-credentials")
-    rerun = install_offline_k8s(bundle, cfg, evidence_stem="serviceability-002-rerun")
+    rerun = install_offline_k8s(bundle, cfg, config=config, evidence_stem="serviceability-002-rerun")
     assert rerun.exit_code == 0, rerun.output
     assert "upgrading in place" in rerun.output, rerun.output[-2000:]
     _wait_offline_pods()
     assert helm_revision() == revision + 1, "the re-run did not create a new Helm revision"
     assert pvc_names() == pvcs, "PVCs changed after the re-run"
     assert secret_data("openan-db-credentials") == credentials, "openan-db-credentials was rotated"
-    uninstall = uninstall_offline_k8s(bundle, cfg)
+    uninstall = uninstall_offline_k8s(bundle, cfg, config)
     assert uninstall.exit_code == 0, uninstall.output
 
 
@@ -55,12 +58,14 @@ def test_containerized_uninstall_removes_release_registry_and_optional_data(requ
     require_profile("offline-node")
     cfg = install_config()
     bundle = offline_k8s_bundle(cfg)
-    cleanup.add("offline k8s uninstall", uninstall_offline_k8s, bundle, cfg)
-    install = install_offline_k8s(bundle, cfg, evidence_stem="serviceability-005-install")
+    config = plain_http_config(bundle, cfg, "serviceability-005")
+    cleanup.add("delete config copy", config.unlink, missing_ok=True)
+    cleanup.add("offline k8s uninstall", uninstall_offline_k8s, bundle, cfg, config)
+    install = install_offline_k8s(bundle, cfg, config=config, evidence_stem="serviceability-005-install")
     assert install.exit_code == 0, install.output
     _wait_offline_pods()
     dirs_before = hostpath_dirs()
-    uninstall = uninstall_offline_k8s(bundle, cfg)
+    uninstall = uninstall_offline_k8s(bundle, cfg, config)
     assert uninstall.exit_code == 0, uninstall.output
     assert helm_releases() == [], "the Helm release survived the uninstall"
     assert kubectl(["get", "namespace", "openan"], timeout=60).exit_code != 0, "namespace openan survived the uninstall"
