@@ -1,0 +1,16 @@
+{
+  "name": "SIT single-city diagnosis (City2, no negotiation)",
+  "description": "One Task-T step on SPN Domain Agent City2: both Task-T slots are present, so no negotiation is raised.",
+  "steps": [
+    {
+      "name": "diagnosis_city2",
+      "type": "AllSuccess",
+      "subtasks": [
+        {"description": "SPN专线故障诊断", "agent": "SPN Domain Agent City2", "skill": "SPN-private-line-service-complain-diagnosis-city2", "status": "pending"}
+      ],
+      "next": [{"step": "end", "condition": ""}],
+      "layer": 0,
+      "context_from": null
+    }
+  ]
+}

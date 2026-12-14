@@ -70,7 +70,7 @@ for (const raw of rawRows) {
   if (priority.length && !priority.includes(n.priority)) continue;
 
   if (!shouldIncludeRow(n)) {
-    skipped.push({ case_id: caseId, reason: 'Case Type not in generatable range (Functional/Exception/Protocol Test or Notes contains dfx_type)', name: n.name });
+    skipped.push({ case_id: caseId, reason: 'Case Type not in generatable range (Functional/Exception/Protocol/System Test or Notes contains dfx_type)', name: n.name });
     continue;
   }
   if (!isValidLanguageProfile(n.language_profile)) {

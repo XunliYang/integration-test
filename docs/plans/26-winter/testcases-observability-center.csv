@@ -1,0 +1,318 @@
+Milestone,Case Name,Case ID,Module,Component Deps,Requirement Link,Case Type,Priority,Precondition,Steps,Expected Result,Automatable,Automated Test,Dev Owner,Test Owner,Notes
+26-winter,Config returns disabled when nothing is configured,[FIT-observability-center-config-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P0,"1. Node.js 18+ is available
+2. observability-center source is at a known path","1. Set window.__OPENAN_OBS_API__ to undefined and __OPENAN_OBS_RUNTIME__ to undefined
+2. Call getObsConfig()
+3. Assert config.enabled === false","1. enabled is false (plugin falls back to mock data)",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Config enabled with empty baseUrl means same-origin,[FIT-observability-center-config-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P0,"1. Node.js 18+ is available","1. Set __OPENAN_OBS_RUNTIME__ = { baseUrl: '', timeoutMs: 5000, limit: 20 }
+2. Call getObsConfig()
+3. Assert config.enabled === true and config.baseUrl === ''","1. enabled is true
+2. baseUrl is empty string (same-origin via portal reverse proxy)
+3. timeoutMs is 5000
+4. listLimit is 20",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Config trims trailing slash from baseUrl,[FIT-observability-center-config-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Set __OPENAN_OBS_RUNTIME__ = { baseUrl: 'https://host.example.com/' }
+2. Call getObsConfig()
+3. Assert config.baseUrl === 'https://host.example.com'","1. enabled is true
+2. trailing slash is trimmed from baseUrl",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Config query param overrides global and runtime file,[FIT-observability-center-config-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Set __OPENAN_OBS_RUNTIME__ = { baseUrl: 'https://from-file.example' }
+2. Set window.__OPENAN_OBS_API__ = { baseUrl: 'https://from-global.example' }
+3. Set window.location.search = '?obsApi=https://from-query.example'
+4. Call getObsConfig()
+5. Assert config.baseUrl === 'https://from-query.example'","1. query param has highest priority
+2. baseUrl is 'https://from-query.example'",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Config limit is clamped to 1..100,[FIT-observability-center-config-005],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Set __OPENAN_OBS_RUNTIME__ = { baseUrl: '', limit: 9999 }
+2. Call getObsConfig()
+3. Assert config.listLimit === 100
+4. Set __OPENAN_OBS_RUNTIME__ = { baseUrl: '', limit: 0 }
+5. Call getObsConfig()
+6. Assert config.listLimit === 50 (invalid keeps default)","1. limit 9999 is clamped to 100
+2. limit 0 (invalid) keeps default 50",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Config legacy DATA_URL non-JSON enables direct mode,[FIT-observability-center-config-006],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Set window.__OPENAN_OBS_DATA_URL__ = 'https://legacy.example/api'
+2. Call getObsConfig()
+3. Assert config.enabled === true and config.baseUrl === 'https://legacy.example/api'","1. enabled is true
+2. baseUrl is the legacy URL (non-JSON = API base)",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Config legacy DATA_URL .json stays disabled,[FIT-observability-center-config-007],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Set window.__OPENAN_OBS_DATA_URL__ = '/plugins/observation-center/mock-collab-tasks.json'
+2. Call isObsApiConfigured()
+3. Assert result === false","1. enabled is false (.json URL = mock data, not API base)",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAPI joinUrl concatenates baseUrl and path,[FIT-observability-center-obs-api-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Import joinUrl from obs-api.js
+2. Call joinUrl('https://host.example.com/', '/api/v1/observability/workflows')
+3. Assert result === 'https://host.example.com/api/v1/observability/workflows'
+4. Call joinUrl('', 'api/health')
+5. Assert result === '/api/health'","1. trailing slash on baseUrl is removed
+2. leading slash on path is removed
+3. empty baseUrl produces relative path",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAPI createObsClient calls health endpoint,[FIT-observability-center-obs-api-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P0,"1. Node.js 18+ is available","1. Create a mock fetchImpl that returns { ok: true, status: 200, text: () => '{""status"":""ready""}' }
+2. Call createObsClient({ baseUrl: 'https://host.example.com', fetchImpl })
+3. Call client.health()
+4. Assert the mock fetch was called with the correct URL
+5. Assert the returned object has status === 'ready'","1. fetch is called with joinUrl(baseUrl, '/api/observability/healthz')
+2. response JSON is parsed and returned",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAPI listWorkflows sends POST with query body,[FIT-observability-center-obs-api-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Create a mock fetchImpl that captures method and body
+2. Call client.listWorkflows({ limit: 10, status: 'completed' })
+3. Assert fetch was called with method 'POST'
+4. Assert body contains status='completed' and limit=10","1. POST method is used
+2. query body is merged with defaults
+3. response JSON is returned",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAPI throws ApiError on non-2xx response,[FIT-observability-center-obs-api-004],observability-center,n/a,https://github.com/project-openan/observability-center,Exception Test,P1,"1. Node.js 18+ is available","1. Create a mock fetchImpl that returns { ok: false, status: 500, text: () => '{""message"":""internal error""}' }
+2. Call client.health()
+3. Assert an ApiError is thrown with status === 500","1. ApiError is thrown
+2. error.status === 500
+3. error.path contains the request path",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAPI anyValue converts OTLP AnyValue to JS values,[FIT-observability-center-obs-api-005],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call anyValue({ stringValue: 'hello' }) → assert 'hello'
+2. Call anyValue({ intValue: '42' }) → assert 42
+3. Call anyValue({ doubleValue: '3.14' }) → assert 3.14
+4. Call anyValue({ boolValue: true }) → assert true
+5. Call anyValue(null) → assert null","1. stringValue returns string
+2. intValue returns Number
+3. doubleValue returns Number
+4. boolValue returns boolean
+5. null returns null",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAPI attrsToObject converts OTLP KeyValue array,[FIT-observability-center-obs-api-006],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call attrsToObject([{ key: 'a', value: { stringValue: 'x' } }, { key: 'b', value: { intValue: '1' } }])
+2. Assert result === { a: 'x', b: 1 }","1. each KeyValue is converted to a plain object
+2. values are unwrapped via anyValue",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAdapter buildTask maps spans matching spanCount,[FIT-observability-center-obs-adapter-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P0,"1. Node.js 18+ is available","1. Construct a mock summary with spanCount=3 and a mock trace with 3 spans
+2. Call buildTask(summary, trace, { items: [] }, { signals: [] })
+3. Assert task.trace.spans.length === 3
+4. Assert every span has traceID === summary.traceId","1. span count matches summary.spanCount
+2. every span belongs to the summary traceId",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAdapter buildListTask produces rows with runId title status,[FIT-observability-center-obs-adapter-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Construct a mock workflow item with runId, workflowType, status
+2. Call buildListTask(item)
+3. Assert result has runId, title, and status properties
+4. Assert title contains Chinese characters (humanized)","1. every row has runId, title, status
+2. title is humanized to Chinese",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAdapter buildListMeta aggregates total and successRate,[FIT-observability-center-obs-adapter-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Construct a mock list with aggregates.total=100
+2. Call buildListMeta(list)
+3. Assert meta.total === 100
+4. Assert typeof meta.successRate === 'number'","1. meta.total matches list.aggregates.total
+2. successRate is a number",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAdapter buildCharts produces histograms and lines,[FIT-observability-center-obs-adapter-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Construct mock metric signals with histogram and counter data
+2. Call buildCharts(signals)
+3. Assert Object.keys(charts.histograms).length > 0
+4. Assert Object.keys(charts.lines).length > 0","1. histograms object is non-empty
+2. lines object is non-empty",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAdapter parsePoints parses Prometheus range values,[FIT-observability-center-obs-adapter-005],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call parsePoints([[1000, '1.5'], [2000, '2.5'], [3000, 'invalid']])
+2. Assert result has 2 valid points with ts and value properties
+3. Assert first point.ts === 1000 and first point.value === 1.5","1. valid points are parsed to {ts, value}
+2. invalid points are silently dropped",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,ObsAdapter inferMetricType deduces type from name suffix,[FIT-observability-center-obs-adapter-006],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call inferMetricType('foo_bucket') → assert 'histogram'
+2. Call inferMetricType('foo_count') → assert 'histogram'
+3. Call inferMetricType('foo_total') → assert 'counter'
+4. Call inferMetricType('foo') → assert 'gauge'","1. _bucket/_sum → histogram
+2. _total → counter
+3. no suffix → gauge",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,TokenAttrs hasTokenUsage detects token attributes,[FIT-observability-center-token-attrs-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call hasTokenUsage({ 'gen_ai.usage.input_tokens': 100 }) → assert true
+2. Call hasTokenUsage({ 'gen_ai.usage.output_tokens': 50 }) → assert true
+3. Call hasTokenUsage({ 'other.key': 'val' }) → assert false
+4. Call hasTokenUsage(null) → assert false","1. input_tokens presence → true
+2. output_tokens presence → true
+3. no token attrs → false
+4. null → false",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,TokenAttrs getTokenTotal sums input and output,[FIT-observability-center-token-attrs-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call getTokenTotal({ 'gen_ai.usage.input_tokens': 100, 'gen_ai.usage.output_tokens': 50 }) → assert 150
+2. Call getTokenTotal({ 'gen_ai.usage.input_tokens': 200 }) → assert 200
+3. Call getTokenTotal(null) → assert 0","1. total = input + output
+2. only input → input value
+3. null → 0",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,TokenAttrs isTokenCardKey identifies card keys,[FIT-observability-center-token-attrs-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call isTokenCardKey('gen_ai.usage.input_tokens') → assert true
+2. Call isTokenCardKey('gen_ai.usage.output_tokens') → assert true
+3. Call isTokenCardKey('gen_ai.request.model') → assert true
+4. Call isTokenCardKey('other.key') → assert false","1. all three token card keys → true
+2. other keys → false",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,MetricMap resolveMetricCharts returns histogram for duration,[FIT-observability-center-metric-map-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Construct mock charts with histograms and counts for gen_ai_agent_a2at_task_duration_milliseconds
+2. Call resolveMetricCharts('gen_ai.agent.a2at.task.duration', charts)
+3. Assert result.status === 'ok'
+4. Assert result.hist is non-null
+5. Assert typeof result.avg === 'number'","1. status is ok
+2. hist data is present
+3. avg is computed",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,MetricMap resolveMetricCharts returns line for counter,[FIT-observability-center-metric-map-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Construct mock charts with lines for gen_ai_agent_a2at_workflow_count_total
+2. Call resolveMetricCharts('gen_ai.agent.a2at.workflow.count', charts)
+3. Assert result.status === 'ok'
+4. Assert result.line is non-null and result.hist is null","1. status is ok
+2. line data is present
+3. hist is null (counter, not histogram)",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,MetricMap resolveMetricCharts returns unsupported for unknown,[FIT-observability-center-metric-map-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call resolveMetricCharts('unknown.metric.name', { supported: [] })
+2. Assert result.status === 'unsupported'","1. status is unsupported for unmapped metric names",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,MetricMap metricAvailability reports ok/empty/unsupported per metric,[FIT-observability-center-metric-map-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Construct mock charts with some metrics available and some missing
+2. Call metricAvailability(['gen_ai.agent.a2at.task.duration', 'unknown.metric'], charts)
+3. Assert result has at least one 'ok' and one 'unsupported'","1. available metrics → 'ok'
+2. missing metrics → 'unsupported' or 'empty'",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,I18n t returns Chinese text for zh locale,[FIT-observability-center-i18n-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Set document.documentElement.lang = 'zh'
+2. Reset locale cache
+3. Call t('common.untitledWorkflow')
+4. Assert result is a non-empty Chinese string","1. Chinese locale returns Chinese text
+2. result contains CJK characters",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,I18n t falls back to English then key for missing translations,[FIT-observability-center-i18n-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Set locale to 'en'
+2. Call t('nonexistent.key')
+3. Assert result === 'nonexistent.key' (key itself as fallback)
+4. Call t('common.untitledWorkflow')
+5. Assert result is a non-empty English string","1. missing key → key name returned
+2. existing key → English text returned",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,I18n hasText returns true for keys in either locale,[FIT-observability-center-i18n-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call hasText('common.untitledWorkflow') → assert true
+2. Call hasText('nonexistent.key') → assert false","1. key in zh or en dict → true
+2. key in neither → false",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Query-service healthz returns ready status,[FIT-observability-center-query-service-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P0,"1. Python 3.9+ is available
+2. observability-query-service is running at OBS_QUERY_SERVICE_URL","1. Send GET to /healthz
+2. Assert HTTP 200
+3. Assert response JSON has status field
+4. Assert sources object has trace/metric/log keys","1. status code is 200
+2. response contains service health status
+3. backend sources are reported",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:smoke
+26-winter,Query-service list workflows returns items,[FIT-observability-center-query-service-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P0,"1. Query-service is running
+2. At least one workflow has been ingested","1. Send POST to /api/v1/observability/workflows with { limit: 20 }
+2. Assert HTTP 200
+3. Assert response has items array
+4. Assert items.length > 0
+5. Assert first item has runId and status","1. status code is 200
+2. items array is non-empty
+3. each item has runId and status",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:smoke
+26-winter,Query-service get workflow detail by runId,[FIT-observability-center-query-service-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Query-service is running
+2. A workflow runId is known from list","1. Send GET to /api/v1/observability/workflows/{runId}
+2. Assert HTTP 200
+3. Assert response has traceId, spanCount, psop fields","1. status code is 200
+2. response contains workflow summary with traceId and spanCount
+3. psop structure is present",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:full
+26-winter,Query-service get trace returns OTLP spans,[FIT-observability-center-query-service-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Query-service is running
+2. A workflow runId is known","1. Send POST to /api/v1/observability/workflows/{runId}/trace
+2. Assert HTTP 200
+3. Assert response has resourceSpans array
+4. Assert resourceSpans is non-empty","1. status code is 200
+2. response contains OTLP resourceSpans
+3. span data is present",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:full
+26-winter,Query-service get logs returns log items,[FIT-observability-center-query-service-005],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Query-service is running
+2. A workflow runId is known","1. Send POST to /api/v1/observability/workflows/{runId}/logs with { limit: 100 }
+2. Assert HTTP 200
+3. Assert response has items array
+4. Assert each item has severityNumber and observedTimestampUnixNano","1. status code is 200
+2. items array is present
+3. log records have severity and timestamp",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:full
+26-winter,Query-service get metrics returns signals,[FIT-observability-center-query-service-006],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Query-service is running
+2. A workflow runId is known","1. Send POST to /api/v1/observability/workflows/{runId}/metrics with { windowMin: 5, step: '15s' }
+2. Assert HTTP 200
+3. Assert response has signals array or sourceStatus","1. status code is 200
+2. response contains metric signals or source status",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:full
+26-winter,Query-service returns 404 for nonexistent runId,[FIT-observability-center-query-service-007],observability-center,n/a,https://github.com/project-openan/observability-center,Exception Test,P2,"1. Query-service is running","1. Send GET to /api/v1/observability/workflows/nonexistent-runId-99999
+2. Assert HTTP 404","1. status code is 404 for a nonexistent runId",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:smoke
+26-winter,Query-service returns 400 for invalid query parameters,[FIT-observability-center-query-service-008],observability-center,n/a,https://github.com/project-openan/observability-center,Exception Test,P2,"1. Query-service is running","1. Send POST to /api/v1/observability/workflows with { limit: -1 }
+2. Assert HTTP 400","1. status code is 400 for invalid query parameters",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:smoke
+26-winter,Prom-query fetchSeries returns series for known metric,[FIT-observability-center-prom-query-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Create mock client with known metric signal
+2. Call fetchSeries(client, runId, 'foo_total')
+3. Assert result has 1 series","1. series array is returned for a known metric",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchSeries throws for missing metric,[FIT-observability-center-prom-query-002],observability-center,n/a,https://github.com/project-openan/observability-center,Exception Test,P1,"1. Node.js 18+ is available","1. Create mock client with no signals
+2. Call fetchSeries(client, runId, 'missing_total')
+3. Assert error is thrown","1. Error is thrown for a metric not in the snapshot",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchWorkflowDuration computes avg,[FIT-observability-center-prom-query-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Create mock client with _sum=600 and _count=3
+2. Call fetchWorkflowDuration(client, runId)
+3. Assert rows[0].avg === 200","1. avg = sum/count is computed correctly",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchWorkflowCount aggregates by service,[FIT-observability-center-prom-query-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Create mock client with 2 services
+2. Call fetchWorkflowCount(client, runId)
+3. Assert 2 rows with correct totals","1. rows are grouped by service
+2. total counts are correct",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchStepDuration groups by agent+service,[FIT-observability-center-prom-query-005],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Create mock client with step _sum/_count
+2. Call fetchStepDuration(client, runId)
+3. Assert rows grouped by (agent, service) with avg","1. rows grouped by (agent, service)
+2. avg = sum/count",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchStepCount aggregates by agent+service,[FIT-observability-center-prom-query-006],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with step count
+2. Call fetchStepCount(client, runId)
+3. Assert count is correct","1. count is correct per (agent, service)",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchClientOperationDuration computes avg,[FIT-observability-center-prom-query-007],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with _sum=0.5 _count=2
+2. Call fetchClientOperationDuration(client, runId)
+3. Assert avg === 0.25","1. avg = sum/count for client operation duration",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchStreamingDuration computes avg,[FIT-observability-center-prom-query-008],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with streaming _sum/_count
+2. Call fetchStreamingDuration(client, runId)
+3. Assert avg is correct","1. avg = sum/count for streaming duration",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchTaskDuration computes per-task avg,[FIT-observability-center-prom-query-009],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with task _sum/_count
+2. Call fetchTaskDuration(client, runId)
+3. Assert avg and object are correct","1. avg = sum/count per task
+2. task object is preserved",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchTaskCount returns per-task counts,[FIT-observability-center-prom-query-010],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with task count
+2. Call fetchTaskCount(client, runId)
+3. Assert count is correct","1. count is correct per task",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchNegotiationRounds reads sum directly,[FIT-observability-center-prom-query-011],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with negotiation_rounds_sum
+2. Call fetchNegotiationRounds(client, runId)
+3. Assert rounds is read directly from _sum","1. rounds value = _sum (no division)",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchNegotiationCount aggregates by service,[FIT-observability-center-prom-query-012],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with 2 results
+2. Call fetchNegotiationCount(client, runId)
+3. Assert total and results.length","1. total = sum of all results
+2. results array has all distinct results",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchNotificationCount splits sent/failed,[FIT-observability-center-prom-query-013],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with sent=5 failed=1
+2. Call fetchNotificationCount(client, runId)
+3. Assert sent, failed, total","1. sent and failed are split correctly
+2. total = sent + failed",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchAuthorizationPreauthorizeCount aggregates,[FIT-observability-center-prom-query-014],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with auth count
+2. Call fetchAuthorizationPreauthorizeCount(client, runId)
+3. Assert operationType and total","1. rows grouped by (operationType, service)
+2. total is correct",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Prom-query fetchSubstepDuration groups with statuses,[FIT-observability-center-prom-query-015],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Create mock client with 2 status series
+2. Call fetchSubstepDuration(client, runId)
+3. Assert merged count, sum, avg, statuses.length","1. same (agent, service) series are merged
+2. count and sum are summed
+3. avg = sum/count
+4. statuses array preserved",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format pad2 zero-pads to 2 digits,[FIT-observability-center-format-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call pad2(0), pad2(5), pad2(12)
+2. Assert '00', '05', '12'","1. single digits are zero-padded to 2 chars",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format fmtTime formats ISO string,[FIT-observability-center-format-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call fmtTime('2026-01-15T10:30:00Z')
+2. Assert MM-DD HH:mm:ss format","1. ISO string is formatted to MM-DD HH:mm:ss",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format fmtTime returns input for invalid date,[FIT-observability-center-format-003],observability-center,n/a,https://github.com/project-openan/observability-center,Exception Test,P2,"1. Node.js 18+ is available","1. Call fmtTime('not-a-date')
+2. Assert result === 'not-a-date'","1. invalid date input is returned as-is",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format fmtMs formats milliseconds human readable,[FIT-observability-center-format-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call fmtMs(50), fmtMs(1500), fmtMs(15000), fmtMs(null)
+2. Assert '50 ms', '1.5 s', '15.00 s', '—'","1. <1000ms → 'N ms'
+2. >=1000ms → 'N.N s'
+3. null → '—'",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format fmtValue dispatches by unit,[FIT-observability-center-format-005],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call fmtValue('ms', 1500), fmtValue('s', 1.5), fmtValue('token', 42)
+2. Assert correct formats per unit","1. ms → fmtMs
+2. s → 'N.NNN s'
+3. token → 'N token'
+4. null value → '—'",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format fmtClockMs formats ms epoch,[FIT-observability-center-format-006],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call fmtClockMs(epoch, false) and fmtClockMs(epoch, true)
+2. Assert HH:mm:ss.mmm and full YYYY-MM-DD HH:mm:ss.mmm","1. short format: HH:mm:ss.mmm
+2. full format: YYYY-MM-DD HH:mm:ss.mmm",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format fmtChartNum formats large numbers as k,[FIT-observability-center-format-007],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call fmtChartNum(15000, 'ms'), fmtChartNum(5000, 'token')
+2. Assert contains 's' and '5.0k'","1. large numbers are formatted as 'N.Nk'
+2. unit-specific formatting applied",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format shortAttrKey strips gen_ai prefixes,[FIT-observability-center-format-008],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call shortAttrKey('gen_ai.agent.a2at.task.type')
+2. Assert 'task.type'
+3. Call shortAttrKey('gen_ai.agent.a2a.operation.name')
+4. Assert 'a2a.operation.name'","1. gen_ai.agent.a2at. prefix stripped
+2. gen_ai.agent.a2a. → a2a. prefix",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format agentStats aggregates per service,[FIT-observability-center-format-009],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Construct task with 3 spans across 2 services
+2. Call agentStats(task)
+3. Assert 2 entries with correct spans/errors/messages","1. stats grouped by service
+2. spans, errors, messages counted",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Format fmtAgo returns relative time,[FIT-observability-center-format-010],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call fmtAgo with a date 5 seconds ago
+2. Assert non-empty string","1. relative time string is returned",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Net-error explainNetworkError returns hints for fetch failure,[FIT-observability-center-net-error-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Call explainNetworkError('Failed to fetch')
+2. Assert hints array is non-empty","1. hints array returned for fetch failure",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Net-error explainNetworkError detects timeout,[FIT-observability-center-net-error-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call explainNetworkError('aborted due to timeout')
+2. Assert hints array is non-empty","1. timeout is detected and hints returned",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Net-error explainNetworkError detects 404 and 500,[FIT-observability-center-net-error-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call explainNetworkError('HTTP 404: Not Found') and explainNetworkError('HTTP 500')
+2. Assert both return non-empty hints","1. 404 detected with hints
+2. 500 detected with hints",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Net-error summarizeNetworkError returns summary,[FIT-observability-center-net-error-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Call summarizeNetworkError('Failed to fetch')
+2. Assert non-empty string
+3. Call summarizeNetworkError('Other error')
+4. Assert passthrough","1. summary returned for fetch failure
+2. other errors pass through as-is",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Span buildSpanTree builds parent-child relationships,[FIT-observability-center-span-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Construct 3 spans with parent-child IDs
+2. Call buildSpanTree(spans)
+3. Assert 1 root with 2 children","1. parent-child relationships are built correctly",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Span buildSpanTree sorts children by startOffsetMs,[FIT-observability-center-span-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Construct spans with out-of-order offsets
+2. Call buildSpanTree(spans)
+3. Assert children are sorted by startOffsetMs","1. children sorted by startOffsetMs ascending",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Span buildSpanTree handles orphan spans as roots,[FIT-observability-center-span-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Construct 2 spans with no valid parent
+2. Call buildSpanTree(spans)
+3. Assert both are roots","1. spans with missing parent become roots",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,URLs resolveLangfuseUrl returns default when no window,[FIT-observability-center-urls-001],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P1,"1. Node.js 18+ is available","1. Set window=undefined
+2. Call resolveLangfuseUrl()
+3. Assert result contains 'langfuse'","1. default URL returned when no window override",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,URLs resolveLangfuseUrl uses window override,[FIT-observability-center-urls-002],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Set window.__OPENAN_OBSERVATION_LANGFUSE_URL__='https://custom/'
+2. Call resolveLangfuseUrl()
+3. Assert 'https://custom' (trailing slash trimmed)","1. window override is used
+2. trailing slash is trimmed",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,URLs resolveDataUrl uses window override,[FIT-observability-center-urls-003],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Set window.__OPENAN_OBS_DATA_URL__='https://custom/'
+2. Call resolveDataUrl()
+3. Assert override value
+4. Clear override, assert default","1. override is used when set
+2. default returned when not set",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,URLs resolveGrafanaUrl and resolvePrometheusUrl use overrides,[FIT-observability-center-urls-004],observability-center,n/a,https://github.com/project-openan/observability-center,Functional Test,P2,"1. Node.js 18+ is available","1. Set window overrides for grafana and prometheus
+2. Call resolveGrafanaUrl() and resolvePrometheusUrl()
+3. Assert override values with trailing slash trimmed","1. grafana override used and trimmed
+2. prometheus override used and trimmed",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:js;protocol_primitive:none;environment:offline;execution_strategy:smoke

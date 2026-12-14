@@ -1,712 +1,260 @@
 Milestone,Case Name,Case ID,Module,Component Deps,Requirement Link,Case Type,Priority,Precondition,Steps,Expected Result,Automatable,Automated Test,Dev Owner,Test Owner,Notes
-26-winter,Branch A (outage/billing) end-to-end closed loop,[SIT-complaint-handling-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. RC centers are healthy
-2. The branch A workflow is imported with a known ID
-3. Customer Care, Billing, and Vendor 1 FAN cards are registered and reachable
-4. USE_MOCK_LLM=true
-5. No test-owned execution exists.
-6. Use the center dispatch path. The intake adapter opens the center's execution SSE request once per complaint and captures it through termination.","1. Submit the fixed no-internet complaint and record its execution ID (see result 1)
-2. Read the SSE response already opened for that complaint (see result 2)
-3. Collect its events through termination (see result 2)
-4. Compare the order of the received stage events and task-completion events (see result 3)
-5. List the domain agents named by the received task events (see result 4)
-6. Query the terminal execution by its ID (see result 5)
-7. Query every identified agent task by its ID (see result 6)
-8. Cleanup: close the SSE subscription, delete the test-owned execution and imported workflow, and retain session-baseline agent cards (see result 7)","1. One execution ID is returned and the recalled workflow ID equals the imported branch A ID.
-2. Terminal status is complete.
-3. Every stage event precedes its corresponding task-completion event.
-4. Exactly Customer Care, Billing, and Vendor 1 FAN participate; no other domain agent appears.
-5. The execution result contains the diagnosis-conclusion and handling-suggestions fields.
-6. Every task succeeds.
-7. Queries for the deleted execution and workflow return not found; the three baseline agents remain registered and reachable; no test-owned task remains running.
-8. Correlate the center dispatch SSE capture and its execution-record detail by the same execution_id.",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_submit_outage_complaint_completes_with_billing_diagnosis
-26-winter,Branch B (streaming/speed) end-to-end closed loop,[SIT-complaint-handling-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. RC centers are healthy
-2. The branch B workflow is imported with a known ID
-3. Customer Care, CDN, and Vendor 2 FAN cards are registered and reachable
-4. USE_MOCK_LLM=true
-5. No test-owned execution exists.
-6. Use the center dispatch path. The intake adapter opens the center's execution SSE request once per complaint and captures it through termination.","1. Submit the fixed slow YouTube/Netflix complaint and record its execution ID (see result 1)
-2. Read the SSE response already opened for that complaint (see result 2)
-3. Collect its events through termination (see result 2)
-4. Compare the order of the received stage events and task-completion events (see result 3)
-5. List the domain agents named by the received task events (see result 4)
-6. Query the terminal execution by its ID (see result 5)
-7. Query every identified agent task by its ID (see result 6)
-8. Cleanup: close the SSE subscription, delete the test-owned execution and imported workflow, and retain session-baseline agent cards (see result 7)","1. One execution ID is returned and the recalled workflow ID equals the imported branch B ID.
-2. Terminal status is complete.
-3. Every stage event precedes its corresponding task-completion event.
-4. Exactly Customer Care, CDN, and Vendor 2 FAN participate; no other domain agent appears.
-5. The execution result contains the diagnosis-conclusion and handling-suggestions fields.
-6. Every task succeeds.
-7. Queries for the deleted execution and workflow return not found; the three baseline agents remain registered and reachable; no test-owned task remains running.
-8. Correlate the center dispatch SSE capture and its execution-record detail by the same execution_id.",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_submit_streaming_complaint_completes_with_cdn_diagnosis
-26-winter,Intent-to-workflow recall routing correctness,[SIT-complaint-handling-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. RC centers are healthy
-2. Branch A and B workflows are imported with distinct known IDs
-3. All five required domain agent cards are registered and reachable
-4. USE_MOCK_LLM=true
-5. Both executions are test-owned and isolated.
-6. Use the center dispatch path. The intake adapter opens the center's execution SSE request once per complaint and captures it through termination.","1. Submit the branch A intent and record its execution ID and recalled workflow ID (see result 1)
-2. Wait for the A execution to reach its terminal status (see result 2)
-3. Submit the branch B intent and record its execution ID and recalled workflow ID (see result 3)
-4. Wait for the B execution to reach its terminal status (see result 4)
-5. Query both stored execution records by their IDs (see result 5)
-6. Compare each stored workflow ID with the ID captured for its own submission (see result 6)
-7. Cleanup: delete both test-owned executions and both imported workflows (see result 7)","1. The A execution recalls exactly workflow A and never workflow B.
-2. The A execution reaches terminal status complete.
-3. The B execution recalls exactly workflow B and never workflow A.
-4. The B execution reaches terminal status complete.
-5. The two execution IDs remain distinct.
-6. Each stored workflow ID equals the ID captured for its own submission.
-7. Queries for all deleted IDs return not found; no test-owned execution remains active; the registered agent-card baseline is unchanged.
-8. Correlate the center dispatch SSE capture and its execution-record detail by the same execution_id.",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_submit_known_intents_recalls_matching_workflow
-26-winter,Agent retrieval matches recalled workflow,[SIT-complaint-handling-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. RC centers are healthy
-2. Both branch workflows are imported
-3. Five uniquely identifiable Customer Care, Billing, CDN, Vendor 1 FAN, and Vendor 2 FAN cards are registered
-4. All five agent cards are published and their registry health is fresh
-5. Execution evidence is taken from the observation store or from the center SSE stream; exactly one source is chosen and recorded
-6. agent_approval_enabled=false (the complaint path uses no agent approval gate)
-7. USE_MOCK_LLM=true.","1. Execute branch A (see result 1)
-2. Read from the fixed evidence source the agent cards recorded as retrieved for the branch A execution ID (see result 1)
-3. Execute branch B in a separate execution (see result 2)
-4. Read from the fixed evidence source the agent cards recorded as retrieved for the branch B execution ID (see result 2)
-5. Query registered-card records (see result 3)
-6. Compare the org, name, and capabilities of every retrieved card with its registered record (see result 3)
-7. Check each execution's retrieved set for a card that belongs only to the other branch (see result 4)
-8. Check each execution's retrieved set for duplicate or unexpected agent retrievals (see result 5)
-9. Cleanup: stop evidence capture, delete both executions and imported workflows, and remove only test-owned cards (see result 6)","1. Branch A retrieves exactly Customer Care, Billing, and Vendor 1 FAN.
-2. Branch B retrieves exactly Customer Care, CDN, and Vendor 2 FAN.
-3. Retrieved org, name, and capabilities match registered records.
-4. Neither execution contains the other branch's exclusive cards.
-5. No duplicate or unexpected agent retrieval appears in either execution.
-6. Deleted execution and workflow IDs return not found; evidence capture is stopped; the registry contains exactly its pre-case card set.",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_execute_branches_retrieves_only_required_agent_cards
-26-winter,Expert handoff carries full diagnostic context,[SIT-complaint-handling-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned after contract confirmation: RC centers and branch agents are healthy
-2. A NOC handoff stub is available at the contracted endpoint
-3. Scenario data forces an unresolved edge case
-4. Payload schema and terminal-state naming are confirmed
-5. USE_MOCK_LLM=true.","1. Start capture on an empty NOC stub (see result 1)
-2. Submit the unresolved edge-case intent (see result 1)
-3. Collect the execution event stream until the contracted terminal event (see result 2)
-4. Retrieve the execution history (see result 3)
-5. Retrieve the NOC stub's received requests (see result 3)
-6. Cleanup: close capture, reset the NOC stub, and delete test-owned executions, workflows, and unresolved scenario data (see result 4)","1. Exactly one escalation request is received for the execution.
-2. The terminal state equals the contracted escalated state and is neither complete nor an unclassified failure.
-3. The request validates against the confirmed schema and contains every per-agent task result and timestamp from execution history in the contracted order, with no missing diagnostic field.
-4. The stub has no captured requests; deleted resource IDs return not found; no test-owned task remains active; the agent baseline is healthy.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:complaint-handling#1 NOC endpoint payload and terminal-state contract;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_submit_unresolved_complaint_hands_off_full_diagnostic_context
-26-winter,Required domain agent unavailable: graceful degradation,[SIT-complaint-handling-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. RC centers and branch A dependencies are healthy
-2. Branch A workflow is imported
-3. A reversible control can make only Billing unreachable
-4. Customer Care and Vendor 1 FAN remain reachable
-5. USE_MOCK_LLM=true
-6. The registry heartbeat interval, failure threshold, and grace window are known, and Billing's pre-case health is recorded.","1. Make Billing unreachable (see result 1)
-2. Probe Billing and the other two branch A agents over health/route (see result 1)
-3. Submit branch A and record its execution ID (see result 2)
-4. Collect its events until a terminal execution state (see result 2)
-5. Query the execution logs for the execution ID (see result 3)
-6. Query the execution tasks for the execution ID (see result 4)
-7. Restore Billing (see result 5)
-8. Probe Billing over health/route again (see result 5)
-9. Cleanup: remove any remaining route block, close event capture, and delete the test-owned execution and workflow (see result 6)","1. Only Billing fails its probe while Customer Care and Vendor 1 FAN remain reachable.
-2. Execution reaches terminal state failed, never complete, within the framework timeout.
-3. The structured error identifies Billing by its agent-card ID.
-4. The other task states are terminal and no task remains running.
-5. Billing becomes reachable and returns to healthy in the registry within the same heartbeat sweep cycle; the assertion does not compare a time-varying health snapshot.
-6. No injected route block remains; Billing and the other baseline agents are reachable and healthy; deleted IDs return not found; no orphaned task remains running.",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_submit_outage_with_billing_unreachable_reports_failed_terminal_state
-26-winter,Unknown complaint category: defined fallback,[SIT-complaint-handling-007],system-integration,orchestration-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned after fallback-contract confirmation: RC orchestration is healthy
-2. Branch A and B workflows are imported with known IDs
-3. An unknown-category intent is fixed
-4. Execution and agent-event capture are empty
-5. USE_MOCK_LLM=true.","1. Submit the unknown-category intent and record its response and execution identifier if one is contracted (see result 1)
-2. Capture the terminal response or escalation and all workflow and agent events (see result 2)
-3. Query execution history (see result 3)
-4. Verify that both branch workflows and their domain agents remain unused (see result 3)
-5. Cleanup: delete any test-owned execution created by the unknown-category submission and clear event capture (see result 4)","1. The response is expected to follow the confirmed explicit no-match or escalation contract with a deterministic structure.
-2. The contracted terminal behavior is expected without silent hanging or unclassified failure.
-3. Neither branch A nor branch B is expected to execute and no domain-agent task is expected for the unknown intent.
-4. Deleted execution IDs return not found; event capture is empty; both imported branch workflows remain unchanged.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:complaint-handling#2 unknown-category fallback contract;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_unknown_category_uses_contracted_fallback_without_branch_execution
-26-winter,Concurrent complaints isolation,[SIT-complaint-handling-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. RC centers are healthy
-2. Branch A and B workflows are imported with distinct IDs
-3. All five required agents are registered and reachable
-4. USE_MOCK_LLM=true
-5. Independent capture buffers and complaint identifiers are prepared for two test-owned executions.
-6. Use the center dispatch path. The intake adapter opens the center's execution SSE request once per complaint and captures it through termination.","1. Submit one A and one B complaint concurrently and record their separate execution IDs (see result 1)
-2. Read the two existing SSE responses (see result 1)
-3. Wait for both executions to terminate (see result 2)
-4. Collect their task and result records (see result 2)
-5. Compare the workflow IDs, agent sets, event identifiers, and result structures of the two complaints (see result 3)
-6. Cleanup: close both streams and delete both executions and test-owned workflows (see result 4)","1. Distinct execution IDs and independent SSE streams are returned for A and B.
-2. Both executions complete and every task reaches a successful terminal state.
-3. A recalls only workflow A and invokes exactly the A agent set, B recalls only workflow B and invokes exactly the B agent set, no identifiers, events, or result payloads cross complaints, and each result matches its own sequential expected structure.
-4. No test-owned execution or task remains active; the registry/workflow baseline is restored.
-5. Correlate the center dispatch SSE capture and its execution-record detail by the same execution_id.",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/complaint-handling/test_complaint_handling.py::test_concurrent_branch_complaints_keep_executions_isolated
-26-winter,Single-domain complaint E2E automated closure (wireless fault),[SIT-cross-domain-complaint-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: two tiers are deployed and healthy over a real cross-tier network path
-2. Recognition and four domain agents are registered
-3. The wireless-fault scenario payload is loaded
-4. EOMS intake and write-back stubs are reset
-5. USE_MOCK_LLM=true.
-6. Before this draft becomes ready, specify the target endpoint for each tier and which execution_id and record source are captured. Configure the reporting credential independently.","1. Submit a wireless-fault ticket through the intake stub and record its ticket ID (see result 1)
-2. Capture recognition, group-tier discovery, negotiation, and task events for that ticket (see result 2)
-3. Wait for the terminal ticket state and retrieve the write-back and participating task records (see result 3)
-4. Cleanup: delete the test ticket, clear EOMS captures, reset domain scenario state, and remove test-owned registrations and event subscriptions (see result 4)","1. The ticket is accepted and all captured records reference its ID.
-2. Wireless Fault is discovered through the group-tier registry; Negotiation-T occurs and terminates with aligned states; no other domain agent participates.
-3. The ticket is expected to close under the confirmed contracts and the write-back contains the diagnosis-conclusion structure.
-4. The ticket ID is absent; the stub is empty; no test-owned negotiation or task remains active; both tiers match their pre-case registration and health snapshots.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + #1 negotiation convergence contract + #2 EOMS write-back schema and ticket state machine + #4 domain scenario payloads + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_submit_wireless_fault_ticket_closes_with_single_domain_diagnosis
-26-winter,Cross-domain joint fault location E2E closure (wireless + core network),[SIT-cross-domain-complaint-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: healthy group and province tiers use the confirmed lab mode
-2. Recognition and domain agents are registered
-3. Joint wireless-fault and core-network-fault payloads are loaded
-4. EOMS stubs are reset
-5. Convergence bounds are contracted
-6. USE_MOCK_LLM=true.
-7. Before this draft becomes ready, specify the target endpoint for each tier and which execution_id and record source are captured. Configure the reporting credential independently.","1. Submit a joint wireless and core-network ticket and record its ID (see result 1)
-2. Capture discovery, negotiation, and task events until the contracted convergence and ticket terminals (see result 2)
-3. Retrieve the consolidated conclusion, per-domain evidence, and EOMS write-back (see result 3)
-4. Cleanup: delete the ticket, clear EOMS and agent captures, and remove test-owned registrations and subscriptions (see result 4)","1. The ticket is accepted and discovery selects the wireless-fault and core-network-fault agents.
-2. Both agents participate and negotiation is expected to converge within the confirmed round and timeout bounds with aligned terminal states.
-3. One consolidated conclusion identifies both contributing domains and retains their evidence; the ticket closes and write-back carries that conclusion.
-4. No case-owned ticket, write-back, negotiation, or task remains; both tiers match their pre-case health and registration snapshots.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + #1 negotiation convergence contract + #2 EOMS write-back schema and ticket state machine + #4 domain scenario payloads + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_submit_joint_ticket_closes_with_consolidated_conclusion
-26-winter,Novel problem handled by dynamic negotiation (no pre-coded workflow),[SIT-cross-domain-complaint-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: two tiers and agent registrations are healthy
-2. A novel-problem ticket has no matching pre-coded workflow as verified by retrieval or bypass
-3. Relevant domain payloads are available
-4. Convergence and terminal-state contracts are confirmed
-5. Stubs are reset.","1. Query workflow retrieval for the novel category and record the no-match evidence (see result 1)
-2. Submit the novel-problem ticket (see result 2)
-3. Collect its execution context, negotiation events, and task events through terminal handling (see result 2)
-4. Query the terminal ticket (see result 3)
-5. Query the captured write-back (see result 3)
-6. Cleanup: delete the ticket and any dynamically created test-owned execution resources, clear EOMS and event captures, and restore agent fixtures (see result 4)","1. Retrieval returns the contracted no-match result and no fixed workflow ID.
-2. The execution context carries the contracted dynamic-composition marker, Negotiation-T events occur and terminate within the confirmed bound, and client/server terminal states align.
-3. The ticket reaches exactly one contracted terminal outcome (closed with a schema-valid conclusion or explicit cannot-locate), with no silent hang and no closed outcome lacking the required conclusion.
-4. No case-owned ticket, workflow, negotiation, task, or write-back remains; both tiers match their pre-case health snapshots.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + #1 negotiation convergence contract + #2 EOMS write-back schema and ticket state machine + #4 domain scenario payloads + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_submit_novel_ticket_uses_dynamic_negotiation_without_fixed_workflow
-26-winter,"Group-province tiering: cross-tier registration, discovery and invocation",[SIT-cross-domain-complaint-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: the confirmed two-tier lab provides separate failure domains and mTLS trust
-2. Province-owned recognition and domain cards and group-owned control cards are prepared
-3. A known complaint can run
-4. Registry audit, network capture, and reversible group-tier fault injection are available.
-5. Before this draft becomes ready, specify the target endpoint for each tier and which execution_id and record source are captured. Configure the reporting credential independently.","1. Register a test-owned province agent into the group-tier registry (see result 1)
-2. Query it using authorized province credentials (see result 1)
-3. Attempt to read a group-owned card outside the province org's permissions (see result 2)
-4. Attempt to modify the same group-owned card outside the province org's permissions (see result 2)
-5. Submit the province complaint and capture registry and invocation network paths and task identities (see result 3)
-6. Make the group tier unreachable (see result 4)
-7. Submit a fresh province complaint and observe its terminal response (see result 4)
-8. Restore group-tier connectivity (see result 5)
-9. Repeat health and discovery probes (see result 5)
-10. Cleanup: restore group-tier connectivity, delete both tickets and the test-owned province card, and stop network/audit capture (see result 6)","1. The registered card carries the province org ID and authorized discovery traverses the contracted real cross-tier network path.
-2. Both unauthorized operations return the contracted authorization failure and the group-owned card remains byte-for-byte unchanged.
-3. Invocation succeeds over the cross-tier path and task events carry the expected province and group agent IDs.
-4. The fresh complaint returns the contracted group-unreachable error within the confirmed timeout and does not use stale local discovery state.
-5. Health and authorized discovery succeed again.
-6. No injected network fault remains; the group-owned card is unchanged; test-owned tickets and card IDs are absent; registry discovery and both-tier health match their baselines.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_submit_province_complaint_uses_secure_cross_tier_discovery_and_invocation
-26-winter,Diagnosis write-back to process center with full context,[SIT-cross-domain-complaint-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: the two-tier complaint path and joint domain agents are healthy
-2. A wireless plus core ticket and scenario data are ready
-3. The EOMS stub implements the confirmed write-back schema and ticket state machine
-4. Captured ticket state is empty.
-5. Before this draft becomes ready, specify the target endpoint for each tier and which execution_id and record source are captured. Configure the reporting credential independently.","1. Submit the fixed joint ticket and record the EOMS intake transition (see result 1)
-2. Collect processing events (see result 2)
-3. Wait for the contracted terminal ticket state (see result 2)
-4. Retrieve every EOMS request and state transition for the ticket (see result 3)
-5. Compare them with per-agent execution history (see result 3)
-6. Cleanup: delete the test ticket, clear EOMS requests/transitions, stop execution capture, and reset agent fixtures (see result 4)","1. One intake transition records the exact ticket ID.
-2. The processing-to-terminal sequence follows the confirmed state machine and contains no duplicate or out-of-order transition.
-3. Exactly one terminal write-back validates against the confirmed schema and contains the ticket ID, conclusion, exactly the contributing domain IDs, and every per-agent diagnostic result and timestamp in the contracted order, with no missing or extra history entry.
-4. The EOMS store contains no case ticket or write-back; no test-owned task or negotiation remains active; the intake stub is ready to accept a fresh ticket.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + #1 negotiation convergence contract + #2 EOMS write-back schema and ticket state machine + #4 domain scenario payloads + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_close_joint_ticket_writes_back_full_diagnostic_context_once
-26-winter,Domain agent unreachable or negotiation rejected: defined degraded terminal state,[SIT-cross-domain-complaint-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: two tiers and a joint wireless plus core ticket are ready
-2. Reversible controls independently make the core agent unreachable or reject negotiation
-3. Convergence and degraded-terminal contracts are confirmed
-4. Wireless remains healthy
-5. Stubs and health baselines are captured.","1. In the first independent run (unreachable), make Core Network unreachable (see result 1)
-2. Submit the joint ticket and capture events through termination (see result 1)
-3. Restore Core Network (see result 2)
-4. In the second independent run (negotiation_rejected), configure negotiation rejection (see result 2)
-5. Submit a fresh joint ticket and capture events through termination (see result 2)
-6. Inspect both terminal records, remaining-domain context, and negotiation bounds (see result 3)
-7. Restore normal behavior (see result 4)
-8. Submit a fresh healthy recovery ticket (see result 4)
-9. Cleanup: remove the endpoint fault or rejection configuration of the run, delete both tickets, clear stubs, and stop captures (see result 5)","1. The unreachable run reaches the contracted degraded or failed outcome identifying Core Network without false closure.
-2. The rejection run reaches its contracted rejected outcome identifying Core Network without false closure.
-3. Both runs preserve wireless results, remain within negotiated bounds, and leave no indefinite negotiation loop.
-4. The recovery ticket completes normally and registry and endpoint health return to baseline.
-5. The fault is absent and rejection is disabled; core is reachable and registered as before; both ticket IDs are absent; no case-owned negotiation or task remains active; EOMS is empty.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + #1 negotiation convergence contract + #2 EOMS write-back schema and ticket state machine + #4 domain scenario payloads + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_joint_ticket_domain_fault_returns_defined_terminal_state
-26-winter,Remaining domain combinations (SPN fault; wireless optimization),[SIT-cross-domain-complaint-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned: healthy two-tier deployment has recognition and all domain agents registered
-2. Independent SPN-fault and wireless-optimization scenario payloads and tickets are loaded
-3. EOMS stubs are reset for each run
-4. USE_MOCK_LLM=true.","1. Submit the SPN-fault ticket (see result 1)
-2. Capture its discovery, negotiation, task, closure, and write-back records (see result 1)
-3. Reset per-ticket capture (see result 2)
-4. Submit the wireless-optimization ticket (see result 2)
-5. Capture the same record categories (see result 2)
-6. Inspect both conclusions and command logs for participating domains and out-of-scope actions (see result 3)
-7. Cleanup: delete both tickets, clear EOMS and agent captures, and reset domain scenario state (see result 4)","1. SPN Fault is discovered and participates; negotiation occurs and its ticket closes with a structured diagnosis write-back and no other domain invocation.
-2. Wireless Optimization is discovered and participates; negotiation occurs and its ticket closes with its own structured write-back and no other domain invocation.
-3. SPN participation is diagnosis only; neither run performs restoration or authorization actions and ticket contexts remain independent.
-4. Both ticket IDs are absent; the stub is empty; no test-owned task remains active; both tiers match their pre-case health snapshots.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + #2 EOMS write-back schema and ticket state machine + #4 SPN and optimization scenario payloads + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_spn_and_optimization_tickets_close_with_correct_domains
-26-winter,Concurrent cross-domain complaints isolation,[SIT-cross-domain-complaint-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned: two tiers and all required agents are healthy
-2. Independent single-domain and wireless-plus-core tickets and payloads are ready
-3. Separate negotiation, task, and EOMS capture contexts are armed
-4. USE_MOCK_LLM=true.","1. Submit one single-domain and one cross-domain ticket concurrently and record both ticket IDs (see result 1)
-2. Capture both negotiation sessions, task IDs, terminal states, and write-back payloads (see result 2)
-3. Compare each concurrent result with its own sequential expected structure (see result 3)
-4. Check identifier isolation between the two tickets (see result 3)
-5. Cleanup: delete both tickets, clear stubs and capture contexts, and reset agent fixtures (see result 4)","1. Both tickets are accepted with distinct IDs and independent execution contexts.
-2. Each reaches its own terminal state with negotiation sessions, task IDs, and write-backs containing only its own ticket identifiers.
-3. Single-domain and joint results match their sequential structures and no conclusion, evidence, or state transition crosses tickets.
-4. Both ticket IDs are absent; stubs are empty; no test-owned negotiation or task remains active; both tiers match the pre-case health baseline.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:cross-domain-complaint#3 two-tier lab mode + #1 negotiation convergence contract + #2 EOMS write-back schema and ticket state machine + #4 domain scenario payloads + dispatch mode and execution-reporting source authorization contract;automation_mapping:e2e/system-integration/cross-domain-complaint/test_cross_domain_complaint.py::test_concurrent_single_and_joint_tickets_remain_isolated
-26-winter,Five-stage closed loop completes in valley period,[SIT-intent-energy-saving-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: RC centers and registered energy-saving and vendor wireless agents are healthy
-2. The NE simulator has one low-load cell at captured baseline
-3. Valley tariff has a precomputed sleep expectation
-4. Event capture is armed
-5. USE_MOCK_LLM=true.","1. Submit the valley cost-optimization intent for the fixture cell and record its intent ID (see result 1)
-2. Collect perception, decision, scheduling, execution, and evaluation events until termination (see result 2)
-3. Query the decision record, NE command log and state, and evaluation report by intent and execution ID (see result 3)
-4. Cleanup: restore the captured NE baseline, reset the tariff period, and clear captured events (see result 4)","1. Exactly one execution context is created and its ID links all subsequent records.
-2. After contract confirmation, the five stages occur exactly once in order and terminal state is complete.
-3. The NE log contains exactly the precomputed sleep command; cell state matches the post-action expectation and evaluation references baseline, post-metrics, and the same execution ID.
-4. Every cell and metric equals its baseline; the tariff period equals baseline; no test intent remains active.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 action vocabulary and NE simulator contract;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_valley_intent_completes_five_stage_loop
-26-winter,Cost-first decision correctness against tariff schedule,[SIT-intent-energy-saving-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: agents and centers are healthy
-2. Valley and peak prices and two fixed-load cells are configured
-3. The expected cost-first set is sleep X and keep Y active while an energy-only alternative would sleep Y
-4. Both cells and metrics are at captured baseline.","1. Submit the cost-optimization intent for cells X and Y under the valley fixture (see result 1)
-2. Capture the decision record and all resulting NE commands until execution terminates (see result 2)
-3. Query both cells (see result 3)
-4. Compare the normalized decided and executed cell/action pairs with the fixture expectation (see result 3)
-5. Cleanup: restore both cells and the tariff fixture to baseline and clear the execution capture (see result 4)","1. The execution references the valley tariff fixture ID and the two requested cell IDs.
-2. The decision record identifies the valley period; every emitted command belongs to the contracted vocabulary; execution reaches complete.
-3. Decided and executed sets both equal exactly {(X, sleep)}; Y receives no sleep/shutdown command; final states are X asleep and Y active.
-4. X and Y states and all baseline metrics are restored; no further command is emitted for the test execution.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 action vocabulary and NE simulator contract;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_valley_decision_executes_exact_cost_first_action_set
-26-winter,Experience guardrail blocks forbidden action on high-load cell,[SIT-intent-energy-saving-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: valley pricing makes sleep attractive
-2. Protected cell H exceeds the fixture guardrail threshold and eligible cell L is below it
-3. The expected action set sleeps L only
-4. Both cells, metrics, and guardrail configuration are captured at baseline.","1. Submit one intent covering H and L (see result 1)
-2. Capture the decision exclusions and NE commands until terminal state (see result 2)
-3. Query final cell states (see result 3)
-4. Reload the guardrail configuration (see result 3)
-5. Cleanup: restore both cells and guardrail configuration, then reset the tariff period (see result 4)","1. The execution references exactly H and L and the active guardrail fixture version.
-2. H has a structured guardrail exclusion with the contracted reason code; L has the precomputed sleep decision; the command log contains no sleep/shutdown command for H and exactly one expected sleep command for L; terminal state is complete.
-3. H remains in its baseline state, L reaches asleep, and the guardrail configuration is byte-for-byte equal to baseline.
-4. H and L and their metrics equal baseline; guardrail configuration equals baseline; no test command remains in flight.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 action vocabulary and NE simulator contract + #3 experience guardrail contract;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_high_load_guardrail_excludes_protected_cell
-26-winter,Tariff period switch drives adapted actions,[SIT-intent-energy-saving-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: one cell is at captured baseline
-2. Valley and peak fixtures precompute asleep and active states
-3. A controllable period marker and contracted re-evaluation trigger are available
-4. Agents and event capture are healthy
-5. USE_MOCK_LLM=true.","1. Submit the intent in valley (see result 1)
-2. Wait for the valley execution/evaluation to complete (see result 1)
-3. Atomically switch the fixture to peak and record the switch marker (see result 2)
-4. Invoke or observe the contracted re-evaluation trigger (see result 2)
-5. Capture all commands and evaluations after the marker (see result 3)
-6. Query final NE state (see result 3)
-7. Cleanup: restore NE baseline, reset the fixture to its baseline period, and disable the test re-evaluation trigger (see result 4)","1. The valley command set equals the precomputed sleep set, NE state is asleep, and a valley evaluation references the valley period.
-2. Exactly one peak re-evaluation is associated with the switch marker and its decision references the peak period.
-3. The post-switch command set equals the precomputed wake set; no valley-period command has a timestamp after the marker; final NE state is active; distinct valley and peak evaluations reference the same intent and their respective periods.
-4. Cell state/metrics and tariff period equal baseline; no subsequent command is emitted for the test intent.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 action vocabulary and NE simulator contract + #2 tariff injection and re-evaluation trigger;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_peak_switch_executes_precomputed_adapted_actions
-26-winter,Effect evaluation compares baseline and feeds back,[SIT-intent-energy-saving-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: one executed-action fixture has fixed baseline and post-metrics including a contracted degradation signal for neighbor N
-2. Expected deltas and corrective target are precomputed
-3. NE baseline and event capture are established
-4. Guardrail-protected cells are identified.","1. Submit the intent (see result 1)
-2. Wait for its initial execution ID to reach the execution stage (see result 1)
-3. Publish the fixture post-execution metrics for that execution (see result 2)
-4. Wait for evaluation and feedback terminal events (see result 2)
-5. Retrieve the evaluation, corrective task, and related NE command/state records (see result 3)
-6. Cleanup: cancel any unfinished corrective task, restore all NE cells/metrics and tariff state to baseline, and clear injected metrics (see result 4)","1. The execution ID and baseline metric snapshot are linked to the submitted intent before post-execution metrics are supplied.
-2. Exactly one evaluation references the intent/execution ID; every reported delta equals post - baseline for the fixture metrics; exactly one corrective feedback event carries the contracted degradation code and target N.
-3. The corrective task references the originating execution and N, and any resulting command set equals the precomputed corrective expectation without touching guardrail-protected cells.
-4. All state equals baseline; injected metrics are absent; no initial or corrective task remains active.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 action vocabulary and NE simulator contract + #4 effect evaluation and corrective-feedback contract;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_degradation_metrics_produce_linked_corrective_feedback
-26-winter,"NE execution failure: defined degraded state, no inconsistent NE state",[SIT-intent-energy-saving-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: cells F and S are at captured baseline
-2. The simulator rejects the contracted command for F with a fixed error and accepts it for S
-3. Bounded attempts and degraded terminal code are contracted
-4. No protected cell is targeted
-5. Recovery fixtures are ready.","1. Submit one multi-cell intent for F and S (see result 1)
-2. Capture commands, retries, and terminal events (see result 1)
-3. Wait with framework retry until the bounded failure handling terminates (see result 2)
-4. Query both cells and the evaluation/context records (see result 2)
-5. Remove the F fault injection (see result 3)
-6. Submit a fresh probe intent for F and S (see result 3)
-7. Cleanup: clear fault injection, terminate test executions, and restore all NE and tariff state (see result 4)","1. Commands for F and S carry the same originating execution ID and F returns the injected error; the command count for F equals the contracted bounded attempt count, with no additional retry after termination.
-2. The terminal state is the contracted degraded code and identifies F, its action, and error; S state equals its successful command expectation while F remains at baseline; the evaluation/context records the same F failure; no other cell receives a command.
-3. The fresh probe reaches complete, both cells reach the probe's precomputed states, and no injected error occurs, proving recovery independent of cleanup.
-4. The simulator accepts a health probe; F/S and all metrics equal baseline; no test execution remains active.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 NE command failure retry state and metrics contract;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_ne_command_failure_bounds_retries_and_recovers
-26-winter,Explicit restoration path and state consistency,[SIT-intent-energy-saving-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned: a fixture with multiple cells has captured active baselines and precomputed sleep and wake commands
-2. The NE simulator command log is empty
-3. Orchestration and tariff capture are ready
-4. All writes target only the simulator.","1. Execute the contracted sleep actions and record their ordering and resulting cell states (see result 1)
-2. Issue the explicit restoration path with contracted wake commands (see result 2)
-3. Query NE state and orchestration execution records (see result 2)
-4. Issue restoration a second time and compare command results and state with the first restored snapshot (see result 3)
-5. Cleanup: restore all fixtures (see result 4)","1. Target cells reach their expected sleep states and every command is linked to the test execution.
-2. All cells return to baseline state, NE simulator state and orchestration-side records agree on final state per cell (no divergence), and restoration commands appear in the command log after the sleep commands in the correct order.
-3. The second restoration is idempotent (no error, no state change) and leaves records consistent.
-4. NE state, orchestration records, and tariff state return to baseline.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 action vocabulary and NE simulator contract;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_explicit_restoration_is_consistent_and_idempotent
-26-winter,Multi-cell / concurrent intent scheduling isolation,[SIT-intent-energy-saving-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned: independent multi-cell fixtures define nonconflicting precomputed action sets for two intents
-2. All cells and tariff settings are at captured baseline
-3. Agents and simulator are healthy
-4. Separate execution and evaluation capture contexts are armed.","1. Submit one multi-cell intent and a second independent intent concurrently (or two overlapping multi-cell intents per fixture design) and record both execution IDs (see result 1)
-2. Capture scheduling, commands, decisions, and evaluations until both executions terminate (see result 2)
-3. Query final per-cell states (see result 3)
-4. Compare both concurrent outcomes with their own sequential expectations (see result 3)
-5. Cleanup: terminate both executions and restore all fixtures (see result 4)","1. Two distinct execution contexts are created and every captured record carries one of their IDs.
-2. Command logs are attributable to the correct intent/execution IDs, no cross-contamination of decisions or evaluations occurs, and both executions reach their expected terminal states.
-3. Per-cell final states match each intent's precomputed expectation and the results are identical to sequential runs.
-4. Every cell and tariff setting equals baseline.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:intent-energy-saving#1 action vocabulary and NE simulator contract;automation_mapping:e2e/system-integration/intent-energy-saving/test_intent_energy_saving.py::test_concurrent_multi_cell_intents_keep_commands_isolated
-26-winter,E2E diagnosis via orchestration-driven invocation (approach B),[SIT-spn-line-diagnosis-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: RC centers and registered workbench and SPN agents are healthy
-2. Approach-B workflow has a known ID
-3. Scenario (a) supplies far-end abnormal transmit power, near-end normal values, and expected far_end_optical_module_fault
-4. Intake and evidence capture are reset.
-5. Use the center dispatch path. The intake adapter opens the center's execution SSE request once per complaint and captures it through termination.","1. Submit the scenario-(a) complaint through the intake stub and record its ticket ID (see result 1)
-2. Capture workflow retrieval, task events, and terminal state for that ticket (see result 2)
-3. Retrieve the structured conclusion, evidence, and complete command and event log (see result 3)
-4. Cleanup: delete the test execution/workflow, reset scenario and stub state, and clear event capture (see result 4)","1. Exactly one ticket is accepted and all execution records reference its ID.
-2. The executed workflow ID equals the imported ID; workbench and SPN peer identities participate; terminal state is complete.
-3. After schema confirmation, classification equals far_end_optical_module_fault and evidence exactly matches scenario (a); zero restoration, repair, or NE write commands occur.
-4. The ticket/workflow no longer exists; the SPN scenario is baseline; no execution or NE write remains active.
-5. Correlate the center dispatch SSE capture and its execution-record detail by the same execution_id.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema + #1 diagnosis conclusion schema;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_orchestrated_optical_fault_returns_fixture_conclusion
-26-winter,E2E diagnosis via direct A2A-T invocation (approach A),[SIT-spn-line-diagnosis-002],system-integration,registry-center;workflow-exec-engine;a2a-t-sdk;mockagent;orchestration-center,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: workbench and SPN agents are registered
-2. Direct invocation is explicitly selected by the contracted mechanism, and the PSOP declared workflow_host equals the workbench being directly invoked
-3. Scenario (a) and expected far_end_optical_module_fault are loaded
-4. The directly invoked host has a reporting source and token configured (`OPENAN_EXECUTION_SOURCE`/`OPENAN_EXECUTION_TOKEN`) and reports into the center observation store
-5. Intake capture is armed; orchestration non-participation is proven from the host-reported observation store, not by driving the orchestration path
-6. USE_MOCK_LLM=true.","1. Submit a scenario-(a) complaint and record its ticket ID (see result 1)
-2. Capture direct task events (see result 2)
-3. Read the host-reported execution record from the observation store until the diagnosis terminates; the center observes this path and does not drive it (see result 2)
-4. Retrieve the conclusion, evidence, and complete command/event log (see result 3)
-5. Attempt to execute a PSOP declared for a different host against the direct-invocation workspace (see result 4)
-6. Cleanup: reset approach selection, scenario and stubs, and remove test execution records (see result 5)","1. The ticket is accepted and the workbench selects approach A for its execution.
-2. Task events identify workbench as caller and SPN agent as peer; no orchestration-driven execution or workflow ID exists for the ticket; terminal state is complete.
-3. Classification equals far_end_optical_module_fault; far-end and near-end evidence exactly equal scenario-(a) fixture values; zero restoration, repair, or NE write commands occur.
-4. The PSOP declared for a different host is rejected with a declared-host mismatch error and no task record is created.
-5. The ticket has no remaining execution; direct selection is reset; scenario data is baseline; the host-reported record is removed with the test execution and no orchestration-driven record exists.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema + #2 integration-approach selection + #1 diagnosis conclusion schema;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_direct_optical_fault_returns_fixture_conclusion_without_orchestration
-26-winter,Integration-approach equivalence: A and B yield consistent conclusions,[SIT-spn-line-diagnosis-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: both agents are registered
-2. Direct selection and an approach-B workflow are available
-3. Two independent tickets use identical scenario-(a) readings and expected far_end_optical_module_fault
-4. Execution captures are isolated by ticket ID.","1. Submit ticket A with direct invocation (see result 1)
-2. Capture its terminal result and conclusion (see result 1)
-3. Submit ticket B through orchestration-driven invocation (see result 2)
-4. Capture its terminal result and conclusion (see result 2)
-5. Normalize only the contracted execution-path metadata (see result 3)
-6. Compare the two conclusions, evidence, participants, and logs (see result 3)
-7. Cleanup: delete both executions and the test workflow, and reset direct selection, scenarios, and stubs (see result 4)","1. A reaches complete, has no workflow ID/orchestration execution, and its conclusion/evidence equal scenario-(a) expectations.
-2. B reaches complete, has the expected workflow ID and orchestration execution, and its conclusion/evidence equal scenario-(a) expectations.
-3. A and B classification identifiers, evidence values, and workbench/SPN participant sets are identical; workflow metadata is absent for A and present for B; both logs contain zero restoration, repair, or NE write commands.
-4. Neither ticket remains active; no A/B capture crosses the other ticket ID; all fixtures equal baseline.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema + #2 integration-approach selection + #1 diagnosis conclusion schema;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_direct_and_orchestrated_paths_return_identical_conclusions
-26-winter,Root-cause variant coverage (type mismatch; attenuation misconfiguration; all-normal),[SIT-spn-line-diagnosis-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: approach B and its workflow are configured
-2. Independent fixtures define mismatched module types, incorrect attenuation, and all-normal readings with exact expected classifications and evidence
-3. Workflow, stubs, and capture can be reset for each variant.","1. For each of (b), (c), and (d), load exactly one variant (see result 1)
-2. For the loaded variant, submit a fresh ticket through approach B (see result 1)
-3. Wait for each ticket's terminal state (see result 2)
-4. Retrieve its conclusion and evidence by ticket ID (see result 2)
-5. Inspect each full event/command log before resetting and loading the next variant (see result 3)
-6. Cleanup: after every variant and in the outer finally block, delete its execution and reset scenario/stub state, then delete the workflow (see result 4)","1. Each execution uses the imported workflow and the ticket references only the currently loaded variant.
-2. (b) returns the contracted module-type-mismatch classification, (c) returns the contracted attenuation-misconfiguration classification, and (d) returns the contracted no-fault classification; every evidence field exactly equals its variant fixture and no other variant's values appear.
-3. All three executions reach complete; each log contains zero restoration, repair, or NE write commands and no cross-ticket evidence.
-4. All three tickets are inactive; the all-normal baseline is restored; no residual variant data or NE write remains.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema + #1 diagnosis conclusion schema;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_orchestrated_root_cause_variants_match_fixture_classifications
-26-winter,Registration and discovery correctness for both agents,[SIT-spn-line-diagnosis-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: registry is healthy and empty of test cards
-2. Workbench and SPN fixtures have exact org, name, and capability values
-3. Approach-B workflow and scenario (a) are ready
-4. Original registry state is captured for restoration.","1. Register both agent cards (see result 1)
-2. Query discovery using the workbench's capability query (see result 1)
-3. Submit a scenario-(a) ticket through approach B (see result 2)
-4. Capture discovery and invocation identities (see result 2)
-5. Deregister only the SPN card (see result 3)
-6. Repeat discovery (see result 3)
-7. Submit a fresh negative-probe ticket (see result 3)
-8. Restore the SPN registration (see result 4)
-9. Repeat discovery as a recovery probe (see result 4)
-10. Cleanup: restore both original card registrations, remove negative/positive executions and workflow, and reset scenario/stubs (see result 5)","1. Both returned cards exactly match the registered org/name/capability fields and no unexpected SPN match exists.
-2. Discovery audit identifies the SPN card, the invocation carries that discovered identity, workflow execution reaches complete, and no NE write occurs.
-3. Discovery returns no SPN match; the negative ticket reaches the contracted discovery-error terminal state, produces no diagnosis conclusion, and issues no agent invocation or NE write.
-4. The restored card is returned with its original fields and registry health is ready.
-5. Registry contents equal the captured baseline; both agents are healthy when present in baseline; no test ticket remains active.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema and executable discovery error details;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_registry_discovery_controls_invocation_and_recovers
-26-winter,"SPN agent unreachable: defined failure, no fabricated diagnosis",[SIT-spn-line-diagnosis-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: both agents are registered and healthy
-2. Direct selection and approach-B workflow are available
-3. Scenario (a) and its expected conclusion are loaded
-4. Intake and error capture are reset
-5. A reversible SPN endpoint fault is armed without changing registration.","1. Make the SPN endpoint unreachable (see result 1)
-2. Submit a direct-path ticket and wait for its terminal failure (see result 1)
-3. With the same fault active, submit an independent orchestration-driven ticket and wait for its terminal failure (see result 2)
-4. Inspect both conclusions/write-backs and command logs (see result 3)
-5. Remove the endpoint fault (see result 3)
-6. Wait for registry/agent health (see result 3)
-7. Submit a fresh direct-path recovery ticket (see result 4)
-8. Retrieve its conclusion (see result 4)
-9. Cleanup: remove any remaining endpoint fault, restore approach selection, delete test workflow/executions, and reset scenarios/stubs (see result 5)","1. The direct execution reaches the contracted unavailable-agent failure identifying SPN; it has no workflow ID and no diagnosis conclusion.
-2. The orchestration execution reaches the same contracted failure identifying SPN and expected workflow ID; it has no diagnosis conclusion.
-3. Each intake stub capture contains exactly the contracted error write-back for its own ticket and no root cause; both logs contain zero restoration, repair, or NE write commands; health becomes ready after fault removal.
-4. The recovery ticket reaches complete, returns classification far_end_optical_module_fault with exact scenario-(a) evidence, and confirms normal post-fault diagnosis.
-5. Endpoint and registry health are recovered; all tickets are inactive; scenario data equals baseline; no residual fault or NE write remains.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema and contracted failure write-back;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_unreachable_spn_agent_fails_without_diagnosis_and_recovers
-26-winter,Expert confirmation receives full evidence; no repair action ever occurs,[SIT-spn-line-diagnosis-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned: approach-B workflow and scenario (a) are ready
-2. Workbench and SPN agents are registered
-3. Intake and expert-confirmation stubs are reset
-4. The confirmation request schema and ticket-state naming are contracted
-5. Full command capture is armed.","1. Submit an approach-B diagnosis ticket (see result 1)
-2. Wait for its structured conclusion (see result 1)
-3. Capture the expert-confirmation request at the expert stub and read the ticket state (see result 2)
-4. Retrieve the near/far-end evidence, per-agent task results, timestamps, and the entire command and event log (see result 3)
-5. Cleanup: reset confirmation/intake stubs and scenario state, and delete execution/workflow (see result 4)","1. Diagnosis reaches its contracted conclusion stage with the expected workflow and ticket identifiers.
-2. Exactly one confirmation request in the contracted schema is received and the ticket state reflects awaiting confirmation, not auto-closed.
-3. The confirmation request contains the conclusion and full supporting evidence (near/far-end readings, per-agent task results, timestamps), and across the entire run zero restoration, repair, or NE write commands occur toward any NE (command/event log absence assertion - this is the S4/S5 boundary guard).
-4. No ticket remains awaiting confirmation or closed automatically.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema + #5 expert confirmation interface;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_expert_confirmation_receives_evidence_without_repair
-26-winter,"Far-end data missing: defined degraded conclusion, not a fabricated root cause",[SIT-spn-line-diagnosis-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned: approach-B workflow is imported
-2. Workbench and SPN agents are registered
-3. Scenario (e) provides near-end readings but no far-end readings
-4. Intake and evidence capture are reset
-5. Degraded classification and terminal-state vocabulary await contract confirmation.","1. Submit an approach-B ticket for scenario (e) and record its ticket ID (see result 1)
-2. Capture execution through the contracted terminal state (see result 2)
-3. Retrieve its conclusion and evidence (see result 2)
-4. Inspect all evidence values and the complete command and event log (see result 3)
-5. Cleanup: restore complete line data, and remove execution/workflow and stub captures (see result 4)","1. The ticket is accepted and execution references the missing-far-end fixture.
-2. The conclusion is a defined degraded outcome (e.g., the insufficient far-end data classification per contract §9 item 1) that explicitly marks the missing data, no fabricated far-end evidence values appear, local-end evidence is still reported, and the terminal state is the contracted degraded-complete or failed state, never a silent hang.
-3. Zero restoration, repair, or NE write commands occur.
-4. Scenario state and ticket lifecycle return to baseline; no NE write remains.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-diagnosis#4 line-data fixtures + #3 intake ticket schema + #1 insufficient-data conclusion schema;automation_mapping:e2e/system-integration/spn-line-diagnosis/test_spn_line_diagnosis.py::test_missing_far_end_data_returns_degraded_conclusion
-26-winter,Full E2E happy path: grab -> parallel diagnosis -> write-back -> authorization -> repair -> notification -> verification -> recovery -> closure,[SIT-spn-line-full-process-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: RC centers and all four agents are registered
-2. Diagnosis workflow is imported
-3. Scenario (a) is loaded
-4. OMC simulator supports restoration and has baseline, degraded, and recovered metrics
-5. Authorization grants
-6. EOMS is reset
-7. Cross-city failure domains are configured.
-8. Send one direct A2A-T workbench request per ticket. The workbench SDK reports the run with its existing center credential.","1. Reset event, command, notification, and ticket captures (see result 1)
-2. Arm the two-agent barrier before publishing the complaint ticket (see result 1)
-3. Publish the ticket at the EOMS stub (see result 2)
-4. Capture the WAIMO grab, workbench dispatch, workflow identifier, and the two child-branch identifiers (see result 2)
-5. Wait within the barrier bound for both SPN agents to report diagnosis start; a timeout fails the step and still enters cleanup (see result 3)
-6. Release both held responses only after both start events have been recorded (see result 3)
-7. Capture both SPN results, the aggregation event, and the diagnosis write-back at EOMS (see result 4)
-8. Observe authorization, repair, OMC completion notification, performance verification, recovery notification, and EOMS closure using framework waits (see result 5)
-9. Cleanup: release the barrier, restore the line baseline, and reset both SPN fixtures, stubs, policy, metrics, and scenario state (see result 6)","1. Captures are empty, the ticket ID is unique, and the barrier has two registered participants before the ticket is published.
-2. The grab event precedes dispatch; dispatch reaches the workbench and then two structurally distinct parallel branches, one for each expected SPN agent identity, under the imported workflow identifier.
-3. Both branch-start events carry the same ticket and parent workflow identifiers and occur before the test's barrier-release event. Both result events occur after that release. Parallelism is therefore established by the two branches and controlled start/result ordering, never solely by natural timing overlap.
-4. Exactly one consolidated conclusion references both branch results and matches the precomputed root cause. The EOMS write-back contains the same ticket ID, conclusion, contributing agent IDs, and event timestamps.
-5. A grant decision precedes the first simulator repair command; the completion notification precedes verification; verification equals the recovered metric fixture; a passed verification precedes the recovery notification; the recovery notification precedes closure; and EOMS records exactly one closure for the ticket. Decision and notification field assertions use only the confirmed §9 contracts.
-6. Neither agent fixture remains blocked; the line equals the baseline snapshot; no repair or notification capture leaks into the next case.
-7. Correlate the workbench's execution_id with its center raw observation events and execution-record detail.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Authorization-T|Notification-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #1 authorization gate contract + #2 notification contracts + #3 performance verification contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_full_process_closes_after_verified_restoration
-26-winter,Parallel diagnosis with two SPN agents and correct summarization + write-back,[SIT-spn-line-full-process-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Planned: WAIMO, workbench, and two SPN agents are registered in separate vendor-role contexts
-2. The published diagnosis workflow is imported
-3. Reusable scenario (a) has a precomputed root cause
-4. EOMS capture is empty
-5. Restoration is disabled for this diagnosis-only run.
-6. Send one direct A2A-T workbench request per ticket. The workbench SDK reports the run with its existing center credential.","1. Arm the barrier (see result 1)
-2. Reset captures (see result 1)
-3. Publish a diagnosis-only complaint ticket (see result 1)
-4. Capture the generated diagnosis message, workflow ID, and the two parallel child branches (see result 2)
-5. Wait for both agent-start events within the barrier bound (see result 3)
-6. Release both responses together (see result 3)
-7. Capture both results, summarization, and EOMS write-back (see result 4)
-8. Wait for the diagnosis-only terminal state (see result 4)
-9. Cleanup: release the barrier, delete test ticket/workflow-run state, reset agent fixtures and EOMS captures, and restore line data and metrics to baseline (see result 5)","1. The barrier has exactly the two expected SPN participants and no repair command exists before publication.
-2. The workflow sequence is generate message -> parallel diagnose -> summarize; the workflow ID matches the imported composition and each child branch has the expected distinct agent ID.
-3. Both starts precede the controlled release and both results follow it; neither branch result is fabricated by the fixture.
-4. One consolidated conclusion contains evidence linked to both branch IDs and the precomputed root-cause classification. The EOMS payload contains the ticket ID, conclusion structure, both contributing agents, and timestamps. The diagnosis-only terminal state is reached and the OMC repair-command log remains empty.
-5. No participant remains waiting; line data and metrics equal baseline; the repair-command log is empty.
-6. Correlate the workbench's execution_id with its center raw observation events and execution-record detail.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #5 parallel-diagnosis aggregation contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_parallel_diagnosis_summarizes_both_agent_results
-26-winter,Authorization gate: granted precedes repair; denied blocks repair,[SIT-spn-line-full-process-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: two independent executions can reach the restoration gate with identical diagnosed faults
-2. Workbench authorization policy is controllable for grant and deny
-3. OMC command logs and EOMS captures are reset per run
-4. Denied terminal and escalation contracts are confirmed.","1. Set policy = grant (see result 1)
-2. Publish the first ticket (see result 1)
-3. Observe diagnosis write-back, the authorization decision, repair, verification, recovery, and terminal state (see result 1)
-4. Reset all ticket, policy, event, and simulator captures (see result 2)
-5. Restore the line baseline (see result 2)
-6. Set policy = deny (see result 3)
-7. Publish the second ticket (see result 3)
-8. Observe diagnosis write-back, the authorization decision, and the contracted denied terminal path (see result 3)
-9. Inspect the complete OMC command logs and EOMS states for both tickets (see result 4)
-10. Cleanup: restore the default authorization policy, clear both tickets and all captures, and restore the line baseline (see result 5)","1. The first ticket has one grant decision correlated to its authorization request; every repair command occurs after that grant; closure, if reached, occurs only after passed verification.
-2. The second run starts with no events or commands from the first ticket and with the line equal to baseline.
-3. The second ticket receives one deny decision with the contract-required reason, reaches exactly the contracted denied terminal state and escalation path, and its diagnosis write-back is present.
-4. The denied ticket has zero repair commands, zero recovery notifications, and zero automatic closures; all grant-run commands and events remain correlated only to the first ticket.
-5. The line equals its baseline; no denied-ticket repair command or closure exists after cleanup.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Authorization-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #1 authorization gate contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_authorization_gate_controls_repair_execution
-26-winter,Completion notification triggers performance verification and recovery reporting,[SIT-spn-line-full-process-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: a diagnosed ticket is authorized for repair
-2. OMC emits completion notifications and provides baseline, degraded, and recovered fixture metrics
-3. Workbench and WAIMO notification capture is armed
-4. Verification and recovery schemas are contracted.
-5. Send one direct A2A-T workbench request per ticket. The workbench SDK reports the run with its existing center credential.","1. Publish a ticket (see result 1)
-2. Observe grab, parallel diagnosis, diagnosis write-back, and authorization grant (see result 1)
-3. Allow the repair command to reach the simulator while holding its completion notification (see result 2)
-4. Verify that no verification-start event has yet been emitted (see result 2)
-5. Release the OMC completion notification (see result 3)
-6. Capture workbench receipt, verification start, metric reads, and verification result (see result 3)
-7. Observe the workbench recovery notification, WAIMO receipt/acknowledgement, and EOMS closure (see result 4)
-8. Cleanup: release any held notification, clear notification, metric, command, and ticket captures, and restore baseline line state and metrics (see result 5)","1. The expected diagnosis write-back and grant are correlated to the ticket, and no repair precedes the grant.
-2. Exactly one expected repair command is logged and no verification or recovery event occurs before the held completion notification.
-3. The workbench receives one completion Notification-T event from the expected OMC source before verification starts; verification reads the recovered fixture and its result equals the confirmed recovery criterion.
-4. The recovery notification follows the passed verification and contains the same ticket ID and verification result; WAIMO acknowledgement precedes exactly one EOMS closure.
-5. Line state and metrics exactly equal baseline; no further recovery or closure event is emitted after reset.
-6. Correlate the workbench's execution_id with its center raw observation events and execution-record detail.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Notification-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #2 notification contracts + #3 performance verification contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_completion_notification_triggers_verified_recovery
-26-winter,"Performance not recovered: no false recovery notification, defined retry/escalation",[SIT-spn-line-full-process-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: a ticket reaches authorized repair
-2. OMC reports repair completion but fixture metrics remain degraded
-3. Verification recovery criteria and bounded retry or escalation behavior are contracted
-4. Notification and closure captures are empty.","1. Publish the ticket (see result 1)
-2. Observe diagnosis write-back, authorization grant, repair, and OMC completion notification (see result 1)
-3. Allow performance verification to read the unchanged degraded metrics (see result 2)
-4. Capture each contracted verification retry or escalation event until the expected bounded terminal point is reached (see result 3)
-5. Inspect recovery notifications, EOMS closure state, OMC commands, and the actual line/metric state (see result 4)
-6. Cleanup: stop test-owned retry drivers, clear all simulator and ticket state, and force the line and metrics back to baseline (see result 5)","1. Diagnosis write-back is present, the grant precedes repair, and completion precedes the first verification attempt.
-2. Verification returns the contract-defined failure result and the observed metric set exactly equals the degraded fixture rather than the recovered fixture.
-3. The observed retry/escalation sequence and attempt count exactly match the confirmed contract fixture, do not exceed its bound, and terminate at its specified state.
-4. No notification claims successful recovery, EOMS has no automatic closure, and line state and command records equal the fixture-derived expectation for the commands actually attempted.
-5. The line and metrics equal baseline; no late retry, successful recovery notification, or closure appears after cleanup.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Notification-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #3 performance verification and non-recovery contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_unrecovered_performance_prevents_recovery_and_closure
-26-winter,"OMC restoration unsupported: defined alternative path, diagnosis still written back",[SIT-spn-line-full-process-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: a ticket has a completed parallel diagnosis and consolidated conclusion
-2. OMC restoration-support flag is unsupported for the located fault
-3. Alternative-path semantics are contracted
-4. EOMS write-back and OMC command captures are reset.","1. Publish the ticket (see result 1)
-2. Observe the grab, dispatch, two-agent diagnosis, summarization, and EOMS diagnosis write-back (see result 1)
-3. Trigger the restoration-capability check for the diagnosed fault (see result 2)
-4. Capture its result (see result 2)
-5. Observe the contracted alternative path through its terminal state (see result 3)
-6. Inspect the OMC repair-command log, EOMS write-backs, notifications, and final ticket state (see result 4)
-7. Cleanup: reset the support flag to its default, clear alternative-path and ticket captures, and restore line state and metrics to baseline (see result 5)","1. Both SPN agent IDs contribute to one conclusion matching the expected root cause, and EOMS receives that conclusion for the same ticket.
-2. The capability result exactly equals the confirmed unsupported value and is correlated to the ticket and located fault.
-3. The observed alternative-path events and terminal state exactly match the confirmed §9 item 4 contract.
-4. No repair command is issued, no successful recovery notification is emitted, and the ticket is not represented as successfully restored or automatically closed.
-5. Line state and metrics equal baseline; the repair-command log is empty; no late recovery or closure event occurs.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T|Authorization-T|Notification-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #4 OMC unsupported-restoration alternative contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_unsupported_restoration_uses_contracted_alternative_path
-26-winter,Cross-layer negotiation occurs and converges within bounds,[SIT-spn-line-full-process-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: a scenario requires the contracted negotiation between workbench and SPN peers for restoration strategy
-2. All layers are registered and healthy
-3. Negotiation identities, outcome linkage, and convergence bounds are confirmed
-4. Event and decision captures are armed.","1. Publish the fixture ticket that requires the contracted negotiation (see result 1)
-2. Capture the parent workflow and task identifiers (see result 1)
-3. Record every Negotiation-T exchange, peer identity, client/server state, and round number until terminal negotiation state (see result 2)
-4. Observe the dispatch or restoration decision linked to the negotiation outcome (see result 3)
-5. Compare the complete trace with the fixture's expected peers, outcome, and bound (see result 4)
-6. Cleanup: cancel test-owned pending negotiation tasks, clear the negotiation fixture and captures, and restore policy and line baseline (see result 5)","1. The ticket, workflow, and negotiation correlation IDs are present and no negotiation event belongs to another ticket.
-2. Exchanges occur only between the contracted peer identities; both sides reach aligned terminal states; the observed round count and framework wait remain within the confirmed bound.
-3. The subsequent decision references the negotiation outcome identifier and exactly matches the contracted outcome-to-action mapping.
-4. The trace has one terminal outcome, no exchange after termination, and no unconverged or timed-out negotiation is treated as success.
-5. No active negotiation remains for the ticket; the line equals baseline; no subsequent decision occurs after reset.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #6 negotiation points and convergence bounds;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_cross_layer_negotiation_converges_and_drives_decision
-26-winter,One SPN agent unreachable during parallel diagnosis: defined partial-result handling,[SIT-spn-line-full-process-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: all four agents are initially registered and healthy
-2. A reversible fault makes only SPN agent 2 unreachable
-3. Scenario data and expected complete diagnosis are ready
-4. Partial aggregation and repair-on-incomplete-diagnosis contracts are confirmed
-5. EOMS capture is reset.","1. Inject the SPN agent 2 unreachable fault (see result 1)
-2. Verify the fixture reports that fault (see result 1)
-3. Publish a new ticket (see result 1)
-4. Observe the two parallel diagnosis branches, including SPN agent 1's result and SPN agent 2's contracted failure/timeout result (see result 2)
-5. Observe aggregation, diagnosis write-back, and any subsequent authorization or repair attempt (see result 3)
-6. Remove the fault (see result 4)
-7. Wait for registry and endpoint health (see result 4)
-8. Publish a fresh recovery-probe ticket and observe both diagnosis branches and write-back (see result 4)
-9. Cleanup: remove the network fault, wait for agent/registry health, clear both tickets and captures, reset the barrier/fixtures, and restore line baseline (see result 5)","1. The injected fault affects only SPN agent 2 and the first ticket starts two branches with distinct expected agent IDs.
-2. SPN agent 1 returns its fixture result; SPN agent 2 reaches the contracted bounded failure/timeout outcome; no result is fabricated for agent 2.
-3. Aggregation and EOMS write-back exactly match the confirmed partial-result or failure contract and explicitly identify the missing domain where required. Authorization and repair behavior exactly match the confirmed incomplete-diagnosis rule; no unconfirmed repair permission is assumed.
-4. After restoration, agent 2 is healthy and the fresh ticket receives genuine results from both SPN agents and one consolidated write-back correlated only to the recovery-probe ticket.
-5. SPN agent 2 is reachable and healthy; the line equals baseline; no residual fault injection remains.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T|Authorization-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #5 partial-result aggregation and repair contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_unreachable_spn_agent_returns_contracted_partial_result
-26-winter,"Repair execution failure: defined degraded state, consistent line state",[SIT-spn-line-full-process-009],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Planned: a ticket has complete diagnosis and successful authorization
-2. OMC is configured to fail the repair command with a fixed error
-3. Retry behavior is bounded by contract
-4. Line baseline, command log, notification, and closure captures are established.","1. Snapshot the baseline line state (see result 1)
-2. Publish the ticket (see result 1)
-3. Observe diagnosis write-back and authorization grant (see result 1)
-4. Allow the repair command to reach the simulator (see result 2)
-5. Capture the injected failure response and every command attempt (see result 2)
-6. Observe the contracted bounded retry/degraded path through its terminal point (see result 3)
-7. Inspect completion and recovery notifications, EOMS closure, actual line state, and the command-attempt log (see result 4)
-8. Cleanup: clear the injected repair failure and all ticket/command captures, issue only simulator-owned reset operations, and restore the line and metrics to the snapshot baseline (see result 5)","1. The diagnosis write-back is present and the grant precedes every repair attempt; the initial line state equals the baseline snapshot.
-2. Each attempt is correlated to the ticket and authorization request, and the simulator returns the configured failure rather than a successful repair result.
-3. The retry count, event sequence, and degraded terminal state exactly match the confirmed contract and remain within its bound.
-4. No successful completion notification, successful recovery notification, or automatic closure is emitted. Actual line state equals the fixture-derived state for the attempts recorded in the command log, with no unrecorded mutation.
-5. The line and metrics exactly equal the snapshot baseline; no late retry, completion, recovery, or closure event occurs after reset.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T|Authorization-T|Notification-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #9 repair-execution failure contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_failed_repair_preserves_contracted_line_state
-26-winter,Concurrent tickets isolation and closure idempotency,[SIT-spn-line-full-process-010],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. Planned: two independent line scenarios and tickets have precomputed conclusions and recovered metric sets
-2. All agents and the OMC simulator support concurrent isolated contexts
-3. Authorization grants
-4. Separate EOMS, notification, and command captures are armed.","1. Reset both line simulators (see result 1)
-2. Publish both tickets concurrently through separate test-controlled requests (see result 1)
-3. Capture both complete stage chains until each ticket reaches its terminal state (see result 2)
-4. Re-fire the closure trigger (repeat the close request) once for each ticket after its initial closure (see result 3)
-5. Compare each ticket's stage graph and conclusion with its own isolated-run expected fixture (see result 4)
-6. Inspect all post-re-fire records (see result 4)
-7. Cleanup: clear the re-fired closure triggers and all ticket/event captures, and restore both lines and metric sets independently (see result 5)","1. Ticket IDs, line IDs, workflow IDs, and branch IDs are distinct between the two requests and both lines start at their own baseline.
-2. Every event and command resolves to exactly one ticket and its own line; each conclusion equals its own precomputed expectation; both chains satisfy the standing authorization, verification, and recovery ordering guards.
-3. Each ticket has exactly one closure. Re-firing the closure trigger creates no additional closure, diagnosis write-back, repair command, or recovery notification for either ticket.
-4. Each concurrent-run stage graph and terminal result equals the corresponding isolated-run expected fixture, with no cross-ticket identifiers or metric values.
-5. Each line and metric set equals its own baseline; both closure counts remain one; no late duplicate write-back, recovery notification, or closure occurs.",Yes,,OpenAN Component WGs,Integration Testing WG,status:draft;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Authorization-T|Notification-T;environment:online;execution_strategy:excluded until ready;blocked_by:spn-line-full-process#7 cross-city multi-vendor lab emulation + #1 authorization gate contract + #2 notification contracts + #3 performance verification contract;automation_mapping:e2e/system-integration/spn-line-full-process/test_spn_line_full_process.py::test_concurrent_tickets_isolate_and_deduplicate_closure
-26-winter,Report host execution and verify replay in portal,[SIT-execution-observation-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent;openan-portal,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. A published PSOP declares the registered host. It has a remote task with a fixed mockagent text result and a SelfLoop step
-2. The host loads the PSOP from the center with its existing center credential and binds CenterExecutionReporting to the returned source and revision
-3. A portal release with the replay adapter is deployed. Its execution-center plugin is reachable through the center gateway (/api/orchestrate, authScope:host)
-4. USE_MOCK_LLM=true; no test-owned execution exists","1. Invoke the published PSOP once at the host's A2A-T task endpoint. Record the execution_id returned by the host (see result 1)
-2. Let the reporter batch-post execution.started/step.*/task.*/execution.finished CloudEvents to /api/v1/execution-events (see result 2)
-3. Read the execution and its events through center REST pagination (see result 3)
-4. Replay the same execution through the SSE stream with Last-Event-ID (see result 3)
-5. Compare the host-side event sequence with both replays (see result 4)
-6. Open the portal execution center and the execution-record timeline for the same execution_id (see result 5)
-7. Cleanup: delete the test-owned execution and workflow and empty the host spool (see result 6)","1. The host returns one execution_id and the remote stub captures exactly one logical task execution.
-2. Ingest validates, deduplicates, and applies the sequence watermark, then converges to a single terminal state.
-3. REST pagination returns the full event sequence. SSE replay resumed from Last-Event-ID returns exactly the matching REST suffix.
-4. Host-reported events are equivalent to the center replay: same event types, order, task IDs, and terminal state.
-5. The portal shows the same execution_id, revision-backed steps, task results and timeline. The remote node shows the fixed stub reply and its successful terminal state.
-6. Deleted IDs return not found; the host spool and reporter queue are empty; no test-owned task remains.",Yes,,OpenAN Component WGs,Integration Testing WG,"status:draft;proposed_scenario:true;pending_wg_approval;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Notification-T;environment:online;execution_strategy:full;verification source: orchestration-center/orchestrate/server/execution_observation_api.py#L31,L289-L323 + orchestration-center/orchestrate/persistence/execution_observation.py#L21-L25,L179 + orchestration-center/orchestrate/server/external_api.py#L557,L580 + workflow-engine-sdk-python/workflow_engine/observation.py#L36,L276-L300 + openan-portal/plugins/execution-center/src/index.jsx#L454-L459,L1690;blocked_by:pending WG approval + new execution-reporting contract (ingest auth, sequence watermark, replay);automation_mapping:e2e/system-integration/execution-observation/test_execution_observation.py::test_host_reported_execution_visible_in_center_and_portal;requirement_gap:no standalone upstream requirement issue, tracked via integration-test#34 and the design documents cited in verification source"
-26-winter,Ingest outage does not affect business completion,[SIT-execution-observation-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"1. Use one deterministic PSOP and run a control with reporting disabled. A proxy or reporter transport fixture can target each execution_id independently while the center event store stays available for validation.
-2. Prepare three independent runs with separate IDs and spools: temporary HTTP 503, a real 409 SEQUENCE_WINDOW caused by a known missing local sequence, and 410 EXECUTION_CLOSED with a permanent rejection body.
-3. For the sequence-window run, preserve the server watermark, the local sequence inventory and the missing range before allowing recovery.","1. Run the control and capture its normalized business result and task outcomes. See result 1.
-2. Hold ingest at 503 during a business run, then restore it and wait for delivery. See result 2.
-3. Run the sequence-window fixture and allow the reporter to reconcile against the center watermark. See result 3.
-4. Inject the permanent rejection for the third run and observe the sender through at least one retry interval. See result 4.
-5. Compare all three business results with the control. Clean up the test-owned records, queues, and fault injection. See result 5.","1. The control completes with known task outcomes and a fixed business result.
-2. The business run completes during the outage. After recovery its queued events converge to one terminal record and one copy of each event.
-3. The reporter recovers from the returned window using the authenticated watermark. If a missing sequence cannot be recovered from the local queue, the gap event describes exactly the fixture's missing range and replay exposes it.
-4. The rejected execution is set aside with reason EXECUTION_CLOSED, no retry is sent for its quarantined batch, and no second execution is created from that batch.
-5. All normalized business results and task outcomes match the control, and test-owned state is removed.",Yes,,OpenAN Component WGs,Integration Testing WG,"status:draft;proposed_scenario:true;pending_wg_approval;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;verification source: orchestration-center/docs/design/psop-execution-reporting.md#L43-L45 + workflow-engine-sdk-python/workflow_engine/observation.py#L44-L50,L107-L147 + orchestration-center/orchestrate/persistence/execution_observation.py#L410-L425 + workflow-engine-sdk-java/workflow-engine/src/main/java/dev/openan/workflow/engine/runner/EventSpool.java;blocked_by:pending WG approval + new execution-reporting contract (spool redelivery, gap accounting);automation_mapping:e2e/system-integration/execution-observation/test_execution_observation.py::test_ingest_outage_does_not_affect_business_execution;requirement_gap:no standalone upstream requirement issue, tracked via integration-test#34 and the design documents cited in verification source"
-26-winter,Declared host drives ranking and dispatch,[SIT-declared-host-dispatch-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. Three PSOPs are published: explicit workflow_host=H, implicit H through the SelfLoop task name, and a conflicting explicit host versus SelfLoop agent
-2. Host H is registered, published, and its health is fresh; it can report its declared host
-3. The center and SDK host-declaration contracts under test are the current versions; the center warn-and-use versus SDK ValueError divergence is recorded as a known contract gap
-4. USE_MOCK_LLM=true","1. Publish the three PSOPs and record their IDs (see result 1)
-2. Query host H workflow retrieval and record the returned order (see result 2)
-3. Dispatch each definition through the center and record the landing host and response (see result 3)
-4. Attempt to execute a PSOP declared for another host on host H (see result 3)
-5. Compare the conflicting definition outcome in the center and in the SDK (see result 4)
-6. Cleanup: remove the test PSOPs and restore the host declaration baseline (see result 5)","1. The three PSOPs are published with distinct IDs and their declaration fields match the fixtures.
-2. Definitions declared for H rank before definitions with no host declaration.
-3. Center dispatch lands on the host resolved by workflow_host_name(); a PSOP declared for another host is rejected with a declared-host mismatch error and no task is created.
-4. The conflict is fixed as a failing assertion until the center and SDK agree: the case records the observed center warn-and-use versus SDK ValueError divergence as a defect instead of a pass.
-5. Test PSOPs are deleted, no task remains, and the host declaration baseline is restored.",Yes,,OpenAN Component WGs,Integration Testing WG,"status:draft;proposed_scenario:true;pending_wg_approval;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;verification source: orchestration-center/orchestrate/core/model/psop.py#L130-L156 + orchestration-center/host_agent/runtime.py#L433-L440 + orchestration-center/host_agent/workflow_repository.py#L30-L61 + orchestration-center/orchestrate/runtime/exec_engine.py#L266 + workflow-engine-sdk-python/workflow_engine/core/models.py#L274,L316-L349;blocked_by:pending WG approval + cross-repo declared-host contract alignment;automation_mapping:e2e/system-integration/declared-host-dispatch/test_declared_host_dispatch.py::test_declared_host_drives_ranking_and_dispatch;requirement_gap:no standalone upstream requirement issue, tracked via integration-test#34 and the design documents cited in verification source"
-26-winter,Execute from exact search and view records,[SIT-execution-center-view-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent;openan-portal,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. The portal execution-center plugin (manifest /execution and /execution-stats) is deployed behind the center gateway (/api/orchestrate, authScope:host)
-2. At least one published PSOP has an observable execution and one execution has incomplete observation data
-3. A role-type workflow is available for the preview/confirm chain
-4. USE_MOCK_LLM=true","1. Open the execution center in all three modes: all workflows, fuzzy search, and exact search (see result 1)
-2. Trigger Execute from the exact-search toolbar for the selected PSOP (see result 2)
-3. Run the role-type workflow through its preview/confirm chain (see result 3)
-4. Compare the dispatch landing point with the center execution record (see result 2)
-5. Open the timeline and execution records and inspect the incomplete notice (see result 4)
-6. Check both menus, the gateway auth scope, and the observation-center plugin views (see result 5)
-7. Cleanup: delete the test-owned execution and workflow and reset the portal session state (see result 6)","1. All three modes return the expected workflow set; exact mode returns exactly one match.
-2. Execute triggers the same dispatch landing point the center records for the execution, and the execution_id is returned.
-3. The role-type preview/confirm resolves the card snapshot and starts the execution.
-4. The timeline and execution records show the same execution_id with steps and tasks; incomplete observation data is flagged as incomplete instead of fabricated.
-5. Both menus load, the gateway auth scope is host, and the observation views respond per contract.
-6. Deleted resources return not found; the portal session and captures are reset.",Yes,,OpenAN Component WGs,Integration Testing WG,"status:draft;proposed_scenario:true;pending_wg_approval;design_method:Scenario Method;language_profile:js;protocol_primitive:Task-T;environment:online;execution_strategy:full;verification source: openan-portal/plugins/execution-center/plugin.manifest.js#L20-L52 + openan-portal/plugins/execution-center/src/index.jsx#L454-L459,L541-L782,L1690 + openan-portal/plugins/execution-center/src/execution-stream.js#L11-L45 + openan-portal/plugins/execution-center/src/interaction_topology/index.jsx;blocked_by:pending WG approval + portal execution-center contract (gateway, auth scope, incomplete marker);automation_mapping:e2e/system-integration/execution-center-view/test_execution_center_view.py::test_execute_from_exact_search_and_view_execution_records;requirement_gap:no standalone upstream requirement issue, tracked via integration-test#34 and the design documents cited in verification source"
-26-winter,Resolve and execute a role-bound PSOP,[SIT-spg-role-execution-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent;openan-portal,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"1. The center starts with role_catalog_path=etc/config/role_catalog/spg-v1.json (76-role SPG catalog)
-2. A role in the catalog (e.g. ig1501-cross-domain-fault-management) is selected and its tenant/site/business_object scope is known
-3. Agent cards covering the role scope are registered and discoverable
-4. USE_MOCK_LLM=true","1. Generate or import the role-bound PSOP for the selected role (see result 1)
-2. Resolve the role by tenant/site/business_object and capture the resolved card snapshot (see result 2)
-3. Execute the resolved PSOP (see result 3)
-4. Compare the terminal state with the resolved card snapshot (see result 3)
-5. Attempt the same flow with a role outside the catalog (see result 4)
-6. Cleanup: delete the role-bound PSOP and test execution and restore the catalog baseline (see result 5)","1. The generated PSOP binds the selected role and the catalog gate accepts it.
-2. Resolution returns exactly the expected card snapshot for the tenant/site/business_object scope.
-3. Execution completes with a terminal state consistent with the resolved card snapshot, and task peers equal the resolved cards.
-4. A role outside the catalog fails deterministically with a catalog error; there is no silent fallback.
-5. The deleted PSOP returns not found and the catalog baseline is unchanged.",Yes,,OpenAN Component WGs,Integration Testing WG,"status:draft;proposed_scenario:true;pending_wg_approval;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;verification source: orchestration-center/etc/config/role_catalog/spg-v1.json#L1-L5 + orchestration-center/orchestrate/core/catalog_gate.py#L24-L57 + orchestration-center/orchestrate/core/role_generation.py#L129 + orchestration-center/orchestrate/core/model/role_catalog.py#L99-L106 + orchestration-center/orchestrate/runtime/role_resolver.py + orchestration-center/orchestrate/server/frontend_support_server.py#L863-L870;blocked_by:pending WG approval + role-catalog contract (role binding, scope resolution, out-of-catalog failure);automation_mapping:e2e/system-integration/spg-role-execution/test_spg_role_execution.py::test_role_bound_psop_resolves_card_snapshot_and_executes;requirement_gap:no standalone upstream requirement issue, tracked via integration-test#34 and the design documents cited in verification source"
-26-winter,Heartbeat loss degrades and recovers discovery,[SIT-agent-liveness-heartbeat-001],system-integration,registry-center;mockagent;orchestration-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. mockagent reports heartbeats with the default interval and the registry trusts its proxy identity CN
-2. The registry heartbeat interval, failure threshold, grace window, and sweep window are known
-3. The hide.unhealthy.results behavior is known
-4. USE_MOCK_LLM=true","1. Let mockagent report heartbeats and record its registry health (see result 1)
-2. Block only this card's heartbeat POSTs beyond the failure threshold while keeping its Task-T endpoint reachable and record the health transition (see result 2)
-3. Query discovery with hide.unhealthy.results enabled and disabled (see result 3)
-4. Enable discovery filtering and attempt fresh center dispatch after verifying the offline card is excluded from registry results (see result 4)
-5. Run a completed S1 execution while the card is suspect and verify it is not misjudged (see result 5)
-6. Restore heartbeats and replay discovery and dispatch (see result 6)
-7. Cleanup: restore the heartbeat configuration and the registry baseline (see result 7)","1. The card becomes healthy and discoverable.
-2. Health migrates to suspect and then to offline after the threshold, and the transition is recorded.
-3. Discovery hides the unhealthy card while hide.unhealthy.results is enabled and returns it when the option is disabled.
-4. Dispatch to the offline card fails deterministically and never reports a silent success.
-5. Heartbeat liveness affects freshness only: the already completed S1 execution keeps its terminal state and is not reclassified as failed.
-6. After the registry receives a fresh heartbeat the card is healthy again, and discovery and dispatch recover within the fixture deadline.
-7. The heartbeat configuration and the registry baseline are restored.",Yes,,OpenAN Component WGs,Integration Testing WG,"status:draft;proposed_scenario:true;pending_wg_approval;design_method:Error Guessing;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:slow;verification source: openan-demo/mockagent/mockagent_engine/heartbeat.py#L1-L19,L34 + openan-demo/mockagent/mockagent_engine/config.py#L23-L28,L48,L65-L68 + registry-center/agent_registry/health/__init__.py#L36-L42 + registry-center/agent_registry/health/sweeper.py#L10-L13,L47-L55 + registry-center/agent_registry/server.py#L1670-L1730;blocked_by:pending WG approval + heartbeat-to-health deployment defaults contract;automation_mapping:e2e/system-integration/agent-liveness-heartbeat/test_agent_liveness_heartbeat.py::test_stopped_heartbeat_degrades_and_recovers_discovery;requirement_gap:no standalone upstream requirement issue, tracked via integration-test#34 and the design documents cited in verification source"
-26-winter,Authored graph equals the executed graph,[SIT-workflow-authoring-roundtrip-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent;openan-portal,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"1. A solution package (PDF/TXT/MD) or an importable PSOP is available
-2. The BPMN export endpoint GET /api/v1/orchestrate/psop/{id}/bpmn is reachable
-3. The workflow-designer swimlane view and the portal interaction-topology view are available
-4. USE_MOCK_LLM=true","1. Import the solution package or PSOP and record its steps, gateways, and edges (see result 1)
-2. Export BPMN and parse the XML with a standard parser (see result 2)
-3. Check the authored graph in the swimlane and interaction-topology views (see result 3)
-4. Execute the same PSOP and capture the execution event sequence (see result 4)
-5. Compare the execution graph with the authored and exported graph (see result 5)
-6. Cleanup: delete the test-owned PSOP, workflow, and execution (see result 6)","1. Import produces a PSOP whose structure matches the authored source.
-2. The exported BPMN parses and its steps, gateways, and edges correspond one-to-one with the PSOP structure.
-3. The swimlane and interaction-topology views show the same graph.
-4. The execution completes and produces step and task events for the same PSOP.
-5. Execution edges equal the authored graph edges; no extra and no missing transition appears.
-6. Deleted resources return not found and no test-owned task remains.",Yes,,OpenAN Component WGs,Integration Testing WG,"status:draft;proposed_scenario:true;pending_wg_approval;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;verification source: orchestration-center/orchestrate/core/bpmn_converter.py#L18-L40 + orchestration-center/orchestrate/server/external_api.py#L363-L394 + orchestration-center/orchestrate/solution_package/parse_flow.py#L72-L73,L139,L199 + openan-portal/plugins/execution-center/src/interaction_topology/index.jsx;blocked_by:pending WG approval + BPMN export and topology preview contract (boundary: this case asserts export-to-execution consistency only; conversion itself is FIT);automation_mapping:e2e/system-integration/workflow-authoring-roundtrip/test_workflow_authoring_roundtrip.py::test_authored_graph_equals_executed_graph;requirement_gap:no standalone upstream requirement issue, tracked via integration-test#34 and the design documents cited in verification source"
+26-winter,Orchestration-driven single-city diagnosis completes without negotiation,[SIT-spn-line-diagnosis-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; a PSOP with one AllSuccess step diagnosis_city2 for SPN Domain Agent City2 is created and its ID is known; default Mock LLM rules are active","1. Call GET /rest/v1/orchestrate/execute?psop_id=<id> with the Bearer token and read the SSE stream to its end (see result 1)
+2. List the type of every frame in order (see result 2)
+3. Read the task_request and agent_response frames (see result 3)
+4. Poll GET /rest/v1/orchestrate/execution-records and select the record whose psop_id equals the test PSOP (see result 4)
+5. Read that record's execution_history and events (see result 5)
+6. Cleanup: delete the test PSOP (see result 6)","1. The stream starts with start(phase=loading), psop_update, start(phase=dispatching, target_agent=Host Agent) and ends with complete then close
+2. No negotiation_* frame and no error frame appears
+3. Exactly one task_request names SPN Domain Agent City2 and the agent_response carries one received message with a Task-T artifact
+4. Exactly one record exists for the PSOP with status=success and error=null
+5. execution_history holds one entry for diagnosis_city2 with status=success and its task status success; events contains the complete frame
+6. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_execute_single_city_diagnosis_completes_without_negotiation
+26-winter,Orchestration-driven diagnosis completes after one accepted negotiation,[SIT-spn-line-diagnosis-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; a PSOP with one AllSuccess step diagnosis_city1 for SPN Domain Agent City1 is created; default Mock LLM rules are active","1. Call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 1)
+2. Read the negotiation_request and negotiation_resolved frames (see result 2)
+3. Read the task_response frame of the step (see result 3)
+4. Poll the execution record for the PSOP (see result 4)
+5. Cleanup: delete the test PSOP (see result 5)","1. The stream ends with complete
+2. Exactly one negotiation_request names SPN Domain Agent City1 with exchange=1 and its request carries negotiationContext.performative=PROPOSE and templateUri=Negotiation-T/information-negotiation/propose/v1; one negotiation_resolved follows with reply performative ACCEPT and an item for 任务对象 whose value is the City1 port of the Host Agent's complaint data
+3. The task_response status is success
+4. The record status is success
+5. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_execute_missing_slot_diagnosis_completes_after_accepted_negotiation
+26-winter,Direct invocation of the Host Agent completes without a center execution record,[SIT-spn-line-diagnosis-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; a diagnosis_city2 PSOP is created; the Host Agent URL is read from its registry card; no execution record exists for the PSOP","1. POST <Host Agent>/message:stream with metadata __orch_psop_id__=<id> and the intent text; consume the stream to the final task state (see result 1)
+2. List the __sdk_event__ types of the task status updates in order (see result 2)
+3. List execution records filtered by psop_id (see result 3)
+4. Cleanup: delete the test PSOP (see result 4)","1. The final task state is COMPLETED and the last events are complete and close; the SDK start event carries an execution_id (UUID)
+2. step_start, task_request (SPN Domain Agent City2), agent_request, agent_response and step_complete appear in that order
+3. No execution record exists for the PSOP: the center did not drive the execution
+4. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_invoke_host_agent_directly_completes_without_center_record
+26-winter,Direct invocation and orchestration-driven execution reach the same worker and outcome,[SIT-spn-line-diagnosis-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; a diagnosis_city1 PSOP is created; default Mock LLM rules are active","1. Execute the PSOP through GET /rest/v1/orchestrate/execute and read negotiation_resolved, task_response and complete (see result 1)
+2. Invoke the Host Agent directly with __orch_psop_id__=<id> and read the same events (see result 2)
+3. Compare the two runs (see result 3)
+4. Cleanup: delete the test PSOP (see result 4)","1. The center-driven run ends with complete
+2. The direct run ends with complete
+3. Both name SPN Domain Agent City1, both carry exactly one accepted negotiation for 任务对象, and both task_response artifacts carry the same Task-T metadata text (the Mock LLM's fixed diagnosis string echoed)
+4. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_invoke_directly_and_via_center_reach_same_worker_and_outcome
+26-winter,PSOP declared for another host is rejected by both entry points,[SIT-spn-line-diagnosis-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; a diagnosis_city2 PSOP with workflow_host=Transport Workbench Agent (not registered) is created","1. Call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 1)
+2. Invoke the Host Agent directly with __orch_psop_id__=<id>; read the final task state and the error event (see result 2)
+3. Poll the execution record for the PSOP (see result 3)
+4. Cleanup: delete the test PSOP (see result 4)","1. After start(phase=loading) and psop_update the stream ends with one error frame whose data.code=HOST_AGENT_NOT_FOUND and no SDK event follows; no start(phase=dispatching) frame appears, because the center resolves the declared host before it dispatches
+2. The task ends FAILED; the error event text states the PSOP is declared for Transport Workbench Agent while the host is Host Agent; no task_request appears
+3. The record status is failed with that error text
+4. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_declared_other_host_rejected_by_both_entry_points
+26-winter,Registered but unreachable worker fails the execution with a transport error,[SIT-spn-line-diagnosis-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; card SPN Domain Agent City9 registered with a closed loopback port; a diagnosis_city2 PSOP whose subtask agent is SPN Domain Agent City9","1. Call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 1)
+2. Read the task_response frame and the execution record (see result 2)
+3. Cleanup: delete the test PSOP and deregister the City9 card (see result 3)","1. The stream ends with error, never complete
+2. The task_response status is failed with an error_code in the transport family (a2a.* or workflow.timeout); the record status is failed
+3. GET /rest/v1/orchestrate/workflows/<id> returns 404; the registry detail GET for City9 returns an empty agentCards list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_unreachable_worker_fails_execution_with_transport_error
+26-winter,Worker not registered in the registry fails before any request is sent,[SIT-spn-line-diagnosis-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; a diagnosis_city2 PSOP whose subtask agent is SPN Domain Agent City8 (never registered)","1. Call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 1)
+2. Read the task_response frame and the execution record (see result 2)
+3. Cleanup: delete the test PSOP (see result 3)","1. The stream ends with error and the error text identifies the missing agent (Agent not found)
+2. The task_response status is failed and carries no agent response; the record status is failed
+3. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_unregistered_worker_fails_before_request
+26-winter,Raw-intent dispatch lets the Host Agent recall the workflow itself,[SIT-spn-line-diagnosis-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; a diagnosis_city2 PSOP with a distinctive name; Mock LLM rule: a retrieval request whose intent contains the case marker returns [<PSOP name>]","1. Call GET /rest/v1/orchestrate/dispatch?intent=<marker>&agent_name=Host Agent and read the stream (see result 1)
+2. Read GET /_control/requests and locate the retrieval request the Host Agent sent to POST /api/v1/orchestrate/search (see result 2)
+3. Poll the execution record for the PSOP (see result 3)
+4. Cleanup: delete the test PSOP and clear Mock LLM rules and captures (see result 4)","1. The first frame is start with phase=dispatching (no searching or loading phase) and the stream ends with complete
+2. The Host Agent issued exactly one search for the marker, answered with the PSOP name, before the first task_request
+3. The record status is success
+4. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_dispatch_raw_intent_lets_host_agent_recall_workflow
+26-winter,Real LLM: orchestration-driven single-city diagnosis completes (structure only),[SIT-spn-line-diagnosis-009],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=real; the environment's LLM configuration points at a real OpenAI-compatible API; a diagnosis_city2 PSOP is created","1. Call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 1)
+2. Poll the execution record for the PSOP (see result 2)
+3. Cleanup: delete the test PSOP (see result 3)","1. The stream ends with complete; exactly one task_request names SPN Domain Agent City2 and its artifact carries a non-empty Task-T metadata text; no wording is asserted
+2. The record status is success
+3. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:slow;llm:real;automation_mapping:e2e/system-integration/test_spn_line_diagnosis.py::test_real_llm_single_city_diagnosis_completes
+26-winter,Parallel two-city diagnosis with accepted negotiation aggregates into one result,[SIT-spn-line-full-process-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the bundled template spn_cross_city_diagnosis is imported and saved as a test PSOP (diagnosis_city1 for SPN Domain Agent City1, diagnosis_city2 for SPN Domain Agent City2, merge_analysis SelfLoop on Host Agent); default Mock LLM rules are active","1. Call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 1)
+2. Order the step_start and step_complete frames of the two diagnosis steps (see result 2)
+3. Read the City1 negotiation_* frames and both task_response frames (see result 3)
+4. Read the merge_analysis task_request, its task_response and the complete frame (see result 4)
+5. Poll the execution record for the PSOP (see result 5)
+6. Cleanup: delete the test PSOP (see result 6)","1. The stream ends with complete then close and no error frame
+2. Both step_start frames (diagnosis_city1, diagnosis_city2) precede both step_complete frames
+3. City1 has exactly one negotiation_request followed by one negotiation_resolved with reply ACCEPT; City2 has none; both task_response statuses are success
+4. merge_analysis names Host Agent in its task_request frame (the task_request frames carry step, subtask_index, agent and status but no skill; the saved PSOP names skill result-aggregation for the step), is requested only after both step_complete frames, and its task_response status is success
+5. The record status is success; execution_history lists the three steps with status=success; the complete frame's step_outputs has keys for all three steps
+6. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_execute_two_city_diagnosis_aggregates_into_one_result
+26-winter,Rejected negotiation fails the City1 task and the execution without affecting City2,[SIT-spn-line-full-process-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the bundled template spn_cross_city_diagnosis is imported and saved as a test PSOP (diagnosis_city1 for SPN Domain Agent City1, diagnosis_city2 for SPN Domain Agent City2, merge_analysis SelfLoop on Host Agent); Mock LLM rule: the negotiation-validation answer lists a requested item not present in the Host Agent's complaint data (非配置字段)","1. Execute the PSOP and read the City1 negotiation_* and task_response frames, the City2 task_response, the terminal frames (see result 1)
+2. Poll the execution record (see result 2)
+3. Cleanup: delete the test PSOP and clear Mock LLM rules (see result 3)","1. The City1 negotiation_resolved reply performative is REJECT; the City1 task_response status is failed; the City2 task_response status is success; no task_request for merge_analysis appears; the stream ends with error
+2. The record status is failed
+3. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_rejected_negotiation_fails_city1_without_affecting_city2
+26-winter,Aborted negotiation fails the City1 task with negotiation.aborted,[SIT-spn-line-full-process-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the bundled template spn_cross_city_diagnosis is imported and saved as a test PSOP (diagnosis_city1 for SPN Domain Agent City1, diagnosis_city2 for SPN Domain Agent City2, merge_analysis SelfLoop on Host Agent); Mock LLM rule: the negotiation-validation answer is an invalid body on every attempt","1. Execute the PSOP and read the City1 negotiation_* and task_response frames and the terminal frames (see result 1)
+2. Poll the execution record (see result 2)
+3. Cleanup: delete the test PSOP and clear Mock LLM rules (see result 3)","1. The City1 negotiation_resolved reply performative is ABORT and the City1 task_response error_code is negotiation.aborted; no task_request for merge_analysis appears; the stream ends with error
+2. The record status is failed
+3. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_aborted_negotiation_fails_city1_task
+26-winter,ACCEPT that leaves the requested field unresolved fails on the worker,[SIT-spn-line-full-process-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the bundled template spn_cross_city_diagnosis is imported and saved as a test PSOP (diagnosis_city1 for SPN Domain Agent City1, diagnosis_city2 for SPN Domain Agent City2, merge_analysis SelfLoop on Host Agent); Mock LLM rule: the negotiation-validation answer for the ACCEPT message returns params without ????","1. Execute the PSOP and read the City1 negotiation_* frames, the City1 task_response, the terminal frames (see result 1)
+2. Poll the execution record (see result 2)
+3. Cleanup: delete the test PSOP and clear Mock LLM rules (see result 3)","1. The City1 negotiation_resolved reply performative is ACCEPT; the City1 task_response status is failed and carries no diagnosis artifact; the City2 task_response status is success; no task_request for merge_analysis appears; the stream ends with error
+2. The record status is failed
+3. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_unresolved_accept_fails_city1_task_on_worker
+26-winter,One unreachable worker fails the execution and prevents aggregation,[SIT-spn-line-full-process-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; card SPN Domain Agent City9 registered with a closed loopback port; the two-city PSOP with its City2 subtask agent replaced by SPN Domain Agent City9","1. Execute the PSOP and read both task_response frames, the frames after them and the execution record (see result 1)
+2. Cleanup: delete the test PSOP and deregister the City9 card (see result 2)","1. The City1 task_response status is success with its accepted negotiation; the City9 task_response status is failed with a transport-family error_code; merge_analysis never starts; the stream ends with error; the record status is failed
+2. GET /rest/v1/orchestrate/workflows/<id> returns 404; the registry detail GET for City9 returns an empty agentCards list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_unreachable_worker_fails_execution_and_prevents_aggregation
+26-winter,Authorized City1 diagnosis pushes a successful recovery result to Notification-T subscribers,[SIT-spn-line-full-process-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the Host Agent lifecycle has delivered the whitelist policy; a single-city diagnosis_city1 PSOP exists; the test holds an open service-recovery subscription on the City1 worker and has read its notification-subscription artifact","1. Execute the City1 PSOP through GET /rest/v1/orchestrate/execute (see result 1)
+2. Read the artifacts pushed on the test subscription until one named recovery-result arrives (bounded wait) (see result 2)
+3. Read the artifact's data and metadata (see result 3)
+4. Poll the execution record (see result 4)
+5. Cleanup: close the subscription and delete the test PSOP (see result 5)","1. The execution ends with complete
+2. Exactly one recovery-result artifact follows the subscription artifact
+3. Its data holds exactly the ten fields of the published recovery notification (业务抢通方案执行状态, 投诉诊断任务流水号, OSS侧事件流水号, 接入端口名称, 是否已授权OMC自动抢通, 业务抢通方案名称, 业务抢通方案详情, 业务抢通方案执行结束时间, 业务抢通方案执行结果, 业务抢通方案执行失败原因) with 是否已授权OMC自动抢通=是, 业务抢通方案执行结果=成功, 接入端口名称 equal to the City1 port and 投诉诊断任务流水号 equal to the A2A task id of the diagnosis on the City1 worker (the task_id of its agent_status_update frames, not the workflow-level task_id / logical_task_id); the artifact metadata carries templateUri Notification-T/network-layer/service-recovery/v1
+4. The record status is success
+5. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Authorization-T|Notification-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_authorized_diagnosis_pushes_successful_recovery_result
+26-winter,"Policy outside the authorization whitelist yields a failed, unauthorized recovery result",[SIT-spn-line-full-process-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the test sent its own Authorization-T request to City1 whose operation is 路由调整 (outside the worker whitelist) and read the COMPLETED reply; subscription open; a single-city diagnosis_city1 PSOP exists","1. Execute the City1 PSOP through GET /rest/v1/orchestrate/execute (see result 1)
+2. Read the recovery-result artifact pushed on the test subscription (see result 2)
+3. Read the artifact's data (see result 3)
+4. Cleanup: re-send the whitelist Authorization-T request to City1, close the subscription and delete the test PSOP (see result 4)","1. The execution ends with complete
+2. Exactly one recovery-result artifact arrives
+3. 是否已授权OMC自动抢通=否, 业务抢通方案执行结果=失败 and 业务抢通方案执行失败原因 is non-empty and states the operation is outside the whitelist; all other field keys present
+4. The worker answers the whitelist request with COMPLETED; GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Authorization-T|Notification-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_non_whitelisted_policy_yields_unauthorized_recovery_result
+26-winter,Bundled template imports to the published three-step workflow without being persisted,[SIT-spn-line-full-process-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock","1. Call GET /rest/v1/orchestrate/templates (see result 1)
+2. Call POST /rest/v1/orchestrate/templates/spn_cross_city_diagnosis/import (see result 2)
+3. Call GET /rest/v1/orchestrate/workflows/<returned id> (see result 3)","1. The list contains the SPN template with step_count=3
+2. The returned PSOP has steps diagnosis_city1, diagnosis_city2 and merge_analysis with the SPN workers and Host Agent, merge_analysis.context_from equal to both diagnosis steps and a terminal next; the envelope message states the template was loaded for editing
+3. The PSOP is not persisted: 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:none;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_bundled_template_imports_without_persisting
+26-winter,Real LLM: parallel diagnosis and aggregation complete (structure only),[SIT-spn-line-full-process-009],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=real; the environment's LLM configuration points at a real OpenAI-compatible API; the bundled template spn_cross_city_diagnosis is imported and saved as a test PSOP (diagnosis_city1 for SPN Domain Agent City1, diagnosis_city2 for SPN Domain Agent City2, merge_analysis SelfLoop on Host Agent)","1. Execute the PSOP and read the stream (see result 1)
+2. Poll the execution record (see result 2)
+3. Cleanup: delete the test PSOP (see result 3)","1. Both diagnosis steps start before either completes, City1 negotiates once with ACCEPT, merge_analysis is requested after both complete and the stream ends with complete; the SelfLoop output is non-empty and never asserted by wording
+2. The record status is success with three successful steps
+3. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:slow;llm:real;automation_mapping:e2e/system-integration/test_spn_line_full_process.py::test_real_llm_parallel_diagnosis_aggregates
+26-winter,Novel Intent is generated into a saved PSOP and executed to completion,[SIT-cross-domain-complaint-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; Mock LLM generation rule: Intent marker B -> the two-city template (diagnosis_city1, diagnosis_city2, merge_analysis SelfLoop on Host Agent/result-aggregation)","1. POST /api/v1/orchestrate/intent with intent=<marker B> and a unique name (see result 1)
+2. Call GET /api/v1/orchestrate/psop/<id> (see result 2)
+3. Call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 3)
+4. Poll the execution record for the PSOP (see result 4)
+5. Cleanup: delete the PSOP and clear Mock LLM rules (see result 5)","1. 201 with envelope status=success; data.source=ai_intent; data.user_intent equals the Intent; data.name equals the requested name; every task agent is a registered card name (SPN Domain Agent City1, SPN Domain Agent City2 or Host Agent) with a skill that card declares; no s<n> token remains; the steps equal the template's
+2. The stored PSOP equals the generated one and carries a revision
+3. The stream ends with complete; City1 negotiates once with ACCEPT, City2 does not, merge_analysis is requested after both diagnosis steps complete
+4. The record status is success with three successful steps
+5. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_generate_novel_intent_into_saved_psop_and_execute
+26-winter,Generated PSOP is recalled by Intent and executed by the intent-driven entry,[SIT-cross-domain-complaint-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; Mock LLM generation rule: Intent marker A -> diagnosis_city2 plus a Host Agent SelfLoop; retrieval rule: marker A -> [<PSOP name>]","1. POST /api/v1/orchestrate/intent with intent=<marker A> (see result 1)
+2. POST /api/v1/orchestrate/search with intent=<marker A> and top_n=3 (see result 2)
+3. POST /rest/v1/orchestrate/retrieve-by-intent with user_intent=<marker A> (see result 3)
+4. POST /api/v1/orchestrate/execute with task=<marker A> and read the stream (see result 4)
+5. Poll the execution record for the PSOP (see result 5)
+6. Cleanup: delete the PSOP and clear Mock LLM rules (see result 6)","1. 201 with the generated PSOP
+2. data[0].workflow_id equals the generated id and no other result is returned
+3. data.id equals the generated id
+4. The stream shows start(searching), start(loading, workflow_id=<id>), dispatching and ends with complete; the workflow count is unchanged (nothing generated)
+5. The record status is success
+6. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_recall_generated_psop_by_intent_and_execute
+26-winter,Intent with no matching workflow returns no match and executes nothing,[SIT-cross-domain-complaint-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; Mock LLM retrieval rule: marker Z -> []","1. POST /api/v1/orchestrate/search with intent=<marker Z> (see result 1)
+2. POST /rest/v1/orchestrate/retrieve-by-intent with user_intent=<marker Z> (see result 2)
+3. POST /api/v1/orchestrate/execute with task=<marker Z> and read the stream (see result 3)
+4. List execution records before and after step 3 (see result 4)
+5. Cleanup: clear Mock LLM rules (see result 5)","1. 200 with data=[]
+2. data is null and the message is No matching workflow found
+3. The stream carries start(searching) and one error frame with data.code=PSOP_NOT_FOUND and nothing else
+4. Exactly one record was added, with status failed, error PSOP_NOT_FOUND: No matching workflow found and no step (the center records a no-match dispatch as a failed execution)
+5. GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_unmatched_intent_returns_no_match_and_executes_nothing
+26-winter,Two generated workflows are recalled only by their own Intent,[SIT-cross-domain-complaint-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; generation rules for markers A and B; retrieval rules A -> [A], B -> [B]","1. Generate PSOP A and PSOP B through POST /api/v1/orchestrate/intent (see result 1)
+2. Search for A and for B through POST /api/v1/orchestrate/search (see result 2)
+3. Execute both by psop_id through GET /rest/v1/orchestrate/execute (see result 3)
+4. Poll both execution records (see result 4)
+5. Cleanup: delete both PSOPs and clear Mock LLM rules (see result 5)","1. Two distinct ids with the expected step sets
+2. Search for A returns only A; search for B returns only B
+3. Both streams end with complete and each names exactly its own workers
+4. Both records are success, each with its own psop_id
+5. Both PSOPs return 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_two_generated_psops_recalled_only_by_own_intent
+26-winter,Generation referencing a skill outside the catalog is rejected and nothing is saved,[SIT-cross-domain-complaint-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; Mock LLM generation rule: marker X -> a PSOP with skill s99; the workflow count is recorded","1. POST /api/v1/orchestrate/intent with intent=<marker X> (see result 1)
+2. List workflows through GET /rest/v1/orchestrate/workflows (see result 2)
+3. Read GET /_control/requests and count the generation requests for marker X (see result 3)
+4. Cleanup: clear Mock LLM rules and captures (see result 4)","1. 422 with envelope status=error and a message naming the invalid catalog skill reference
+2. The workflow count is unchanged
+3. Exactly two generation requests were made (the generator's correction retry); the rejection is deterministic
+4. GET /_control/overrides returns an empty rule list and GET /_control/requests is empty",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_invalid_skill_token_rejected_and_nothing_saved
+26-winter,Direct invocation with an Intent only makes the Host Agent recall and execute the workflow,[SIT-cross-domain-complaint-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; PSOP A generated for marker A; retrieval rule A -> [A]; the Host Agent URL is read from its registry card","1. POST <Host Agent>/message:stream with a message carrying only the Intent text (no PSOP snapshot or id); consume the stream to the final state (see result 1)
+2. Read GET /_control/requests (see result 2)
+3. List execution records filtered by psop_id of A (see result 3)
+4. Cleanup: delete PSOP A and clear Mock LLM rules and captures (see result 4)","1. The final task state is COMPLETED; the events end with complete and close; a task_request for SPN Domain Agent City2 appears
+2. The Host Agent sent exactly one POST /api/v1/orchestrate/search for marker A, answered with [A], before the first task_request
+3. No execution record exists for A
+4. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_direct_intent_invocation_lets_host_agent_recall_workflow
+26-winter,Two concurrent novel Intents execute isolated workflows,[SIT-cross-domain-complaint-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; PSOPs A and B generated as in case 004; retrieval rules installed","1. Start POST /api/v1/orchestrate/execute for A and for B concurrently and read both streams (see result 1)
+2. Poll both execution records (see result 2)
+3. Cleanup: delete both PSOPs and clear Mock LLM rules (see result 3)","1. Both streams end with complete; A's task_request frames name only the City2 worker, B's name both SPN workers and the Host Agent; no execution_id value of one stream appears in the other
+2. Two records, each success with its own psop_id and step count
+3. Both PSOPs return 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_concurrent_novel_intents_execute_isolated_workflows
+26-winter,Real LLM: generated PSOP validates and executes (structure only),[SIT-cross-domain-complaint-008],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=real; the environment's LLM configuration points at a real OpenAI-compatible API; no Mock LLM rules","1. POST /api/v1/orchestrate/intent with a natural-language complaint Intent (see result 1)
+2. If saved, call GET /rest/v1/orchestrate/execute?psop_id=<id> and read the stream (see result 2)
+3. Poll the execution record (see result 3)
+4. Cleanup: delete the PSOP if one was saved (see result 4)","1. 201 with a PSOP whose tasks reference only registered agent names and declared skills and whose graph is returned by GET /api/v1/orchestrate/psop/<id>
+2. The stream ends with complete or with error: one step-level error frame names the failed step and the center's execution-outcome error frame follows (a real-model planning defect is reported, not hidden)
+3. When the execution completed, the record status is success; no wording is asserted
+4. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:slow;llm:real;automation_mapping:e2e/system-integration/test_cross_domain_complaint.py::test_real_llm_generated_psop_validates_and_executes
+26-winter,Branch A (outage/billing) closes autonomously with exactly its three workers,[SIT-complaint-handling-001],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, the mockagent gateway and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the mockagent gateway runs service-assurance-stub, fault-diagnosis-stub, livestream-stub and wireless-domain-stub and their cards are registered; a branch PSOP exists (diagnosis_city2 with one subtask per worker and skill stub-responder, merge_analysis SelfLoop on Host Agent/result-aggregation, autonomous_closure and expert_handoff SelfLoops on Host Agent with context_from=[*]) for branch A (service-assurance-stub, fault-diagnosis-stub, wireless-domain-stub) with route=allow on the closure edge","1. Call GET /rest/v1/orchestrate/agent-cards (see result 1)
+2. Call GET /rest/v1/orchestrate/execute?psop_id=<A> and read the stream (see result 2)
+3. Read the three task_request frames and the agent_response frames (see result 3)
+4. Read the route_decision frames and the step_start frames after merge_analysis (see result 4)
+5. Poll the execution record (see result 5)
+6. Cleanup: delete the test PSOP (see result 6)","1. The list contains the three worker cards with skill stub-responder
+2. The stream ends with complete and no error frame
+3. The task_request frames name exactly mockagent_service-assurance-stub, mockagent_fault-diagnosis-stub and mockagent_wireless-domain-stub; every agent_response carries one artifact; the service-assurance-stub artifact has a text part and metadata openan.datasetMatch
+4. route_decision for autonomous_closure has allowed=true and for expert_handoff allowed=false; step_start appears for autonomous_closure and never for expert_handoff
+5. The record status is success with five successful steps
+6. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_complaint_handling.py::test_execute_branch_a_closes_autonomously_with_three_workers
+26-winter,Branch B (streaming/speed) closes autonomously with exactly its three workers,[SIT-complaint-handling-002],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, the mockagent gateway and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the mockagent gateway runs service-assurance-stub, fault-diagnosis-stub, livestream-stub and wireless-domain-stub and their cards are registered; a branch PSOP exists (diagnosis_city2 with one subtask per worker and skill stub-responder, merge_analysis SelfLoop on Host Agent/result-aggregation, autonomous_closure and expert_handoff SelfLoops on Host Agent with context_from=[*]) for branch B (service-assurance-stub, livestream-stub, wireless-domain-stub) with route=allow on the closure edge","1. Call GET /rest/v1/orchestrate/execute?psop_id=<B> and read the stream (see result 1)
+2. Read the three task_request frames and the route_decision frames (see result 2)
+3. Poll the execution record (see result 3)
+4. Cleanup: delete the test PSOP (see result 4)","1. The stream ends with complete and no error frame
+2. The task_request frames name exactly mockagent_service-assurance-stub, mockagent_livestream-stub and mockagent_wireless-domain-stub; route_decision for autonomous_closure has allowed=true and for expert_handoff allowed=false
+3. The record status is success with five successful steps
+4. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_complaint_handling.py::test_execute_branch_b_closes_autonomously_with_three_workers
+26-winter,"Intent is generated into the branch workflow, recalled by Intent and executed by the intent-driven entry",[SIT-complaint-handling-003],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, the mockagent gateway and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; Mock LLM generation rules: Intent A -> branch A template, Intent B -> branch B template (routing markers on the closure and handoff edges); retrieval rules A -> [<A name>], B -> [<B name>]","1. POST /api/v1/orchestrate/intent for Intent A and Intent B (see result 1)
+2. POST /api/v1/orchestrate/search for Intent A and Intent B (see result 2)
+3. POST /api/v1/orchestrate/execute with task=<A> and with task=<B>; read both streams (see result 3)
+4. Poll both execution records (see result 4)
+5. Cleanup: delete both PSOPs and clear Mock LLM rules (see result 5)","1. Two 201 responses whose tasks reference only mockagent_* cards and Host Agent, with each branch's worker set and the routing markers on the closure and handoff edges
+2. Search for A returns A first and never B; search for B returns B first and never A
+3. Each stream shows searching -> loading with its own workflow_id -> dispatching -> complete, and its task_request set equals its branch's workers
+4. Both records are success
+5. Both PSOPs return 404; GET /_control/overrides returns an empty rule list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_complaint_handling.py::test_generate_recall_and_execute_branches_by_intent
+26-winter,Unresolved complaint routes to expert handoff carrying every upstream result,[SIT-complaint-handling-004],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, the mockagent gateway and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the mockagent gateway runs service-assurance-stub, fault-diagnosis-stub, livestream-stub and wireless-domain-stub and their cards are registered; a branch PSOP exists (diagnosis_city2 with one subtask per worker and skill stub-responder, merge_analysis SelfLoop on Host Agent/result-aggregation, autonomous_closure and expert_handoff SelfLoops on Host Agent with context_from=[*]) for branch A with route=allow on the expert_handoff edge and route=deny on the closure edge","1. Execute the PSOP by psop_id and read the stream (see result 1)
+2. Read the route_decision and step_start frames after merge_analysis (see result 2)
+3. Read GET /_control/requests and the SelfLoop prompt the Host Agent sent for expert_handoff (see result 3)
+4. Read the record's step_outputs (see result 4)
+5. Cleanup: delete the test PSOP and clear Mock LLM captures (see result 5)","1. The stream ends with complete
+2. route_decision for expert_handoff has allowed=true and for autonomous_closure allowed=false; step_start appears for expert_handoff and never for autonomous_closure
+3. The SelfLoop prompt's execution context lists diagnosis_city2 and merge_analysis with the three worker outputs (the full diagnostic context)
+4. step_outputs has keys for diagnosis_city2, merge_analysis and expert_handoff and no autonomous_closure key
+5. GET /rest/v1/orchestrate/workflows/<id> returns 404; GET /_control/requests is empty",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_complaint_handling.py::test_unresolved_complaint_routes_to_expert_handoff_with_context
+26-winter,Registered but unreachable worker fails the execution,[SIT-complaint-handling-005],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, the mockagent gateway and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; the test registers card mockagent_unreachable-stub (copy of the service-assurance-stub card with a closed loopback URL); branch A PSOP with fault-diagnosis-stub replaced by mockagent_unreachable-stub","1. Execute the PSOP and read the three task_response frames, the frames after them and the execution record (see result 1)
+2. Cleanup: delete the test PSOP and deregister the card (see result 2)","1. The service-assurance-stub and wireless-domain-stub task_response statuses are success; the mockagent_unreachable-stub task_response status is failed with a transport-family error_code; merge_analysis never starts; the stream ends with error; the record status is failed
+2. GET /rest/v1/orchestrate/workflows/<id> returns 404; the registry detail GET for the card returns an empty agentCards list",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_complaint_handling.py::test_unreachable_worker_fails_execution
+26-winter,Worker not registered fails before any request is sent,[SIT-complaint-handling-006],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, the mockagent gateway and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; branch A PSOP with fault-diagnosis-stub replaced by mockagent_not-registered","1. Execute the PSOP and read the task_response frames and the execution record (see result 1)
+2. Cleanup: delete the test PSOP (see result 2)","1. The failing task_response carries the Agent not found error and no agent response; merge_analysis never starts; the stream ends with error; the record status is failed
+2. GET /rest/v1/orchestrate/workflows/<id> returns 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_complaint_handling.py::test_unregistered_worker_fails_before_request
+26-winter,Concurrent complaints of both branches stay isolated,[SIT-complaint-handling-007],system-integration,orchestration-center;registry-center;workflow-exec-engine;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P2,"Registry Center, Orchestration Center (persistence_mode=file, deployment_mode=single), the sample Host Agent and both SPN Domain Agents, the mockagent gateway and the Mock LLM are up; MOCK_LLM_URL, ORCHESTRATION_CENTER_URL, ORCH_ACCESS_PASSWORD and REGISTRY_CENTER_URL are set; SIT_LLM_MODE=mock; branch A and branch B PSOPs exist","1. Start both executions by psop_id concurrently and read both streams (see result 1)
+2. Poll both execution records (see result 2)
+3. Cleanup: delete both PSOPs (see result 3)","1. Both streams end with complete; each stream's task_request set is its own branch's; no task id or agent response appears in both streams
+2. Two records, each success with its own psop_id
+3. Both PSOPs return 404",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_complaint_handling.py::test_concurrent_branch_complaints_stay_isolated
+26-winter,Complete Task-T energy-saving request is validated and answered with the saving action,[SIT-intent-energy-saving-001],system-integration,registry-center;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, the mockagent gateway (MOCKAGENT_GATEWAY_URL) and the Mock LLM are up; SIT_LLM_MODE=mock; the gateway runs with MOCK_AGENT_AGENTS_DIR pointing at the test package's agents directory (energy-saving-stub LLM enabled, pointed at the Mock LLM); complete energy-saving data; default Mock LLM rules","1. Call GET /rest/v1/registry-center/agent-cards?organization=OpenAN-Stub&name=mockagent_energy-saving-stub (see result 1)
+2. Build the Task-T request with the a2a-t SDK (ran-energy-saving template) (see result 2)
+3. POST <gateway>/agents/energy-saving-stub/message:stream with metadata.templateUri and the prompt; consume the stream to the final state (see result 3)
+4. Read the artifact and its metadata (see result 4)
+5. Cleanup: clear Mock LLM captures (see result 5)","1. One card with skill stub-responder and the Task-T and Negotiation-T extension URIs
+2. The generated prompt carries all six slot values and the template URI
+3. The task passes SUBMITTED -> WORKING -> COMPLETED and never INPUT_REQUIRED
+4. artifacts[0] carries the dataset's ran-energy-saving report as a text part with the sections 任务执行结果 and 节能增益, and the same text under the Task-T extension metadata; artifacts[0].metadata[openan.datasetMatch] parses to an object whose dataset is seed or expanded (mockagent answers from the dataset before its stub variants, so no structured energyManagement.EnergySaving data is delivered)
+5. GET /_control/requests is empty",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_intent_energy_saving.py::test_complete_task_t_request_answered_with_saving_action
+26-winter,Missing target slot raises one information-negotiation proposal; accepted value completes the request,[SIT-intent-energy-saving-002],system-integration,registry-center;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P0,"Registry Center, the mockagent gateway (MOCKAGENT_GATEWAY_URL) and the Mock LLM are up; SIT_LLM_MODE=mock; gateway started with the S5 agents-directory override; energy-saving data with 任务目标 blank; default Mock LLM rules","1. Send the Task-T request and read the stream (see result 1)
+2. Read the INPUT_REQUIRED status message metadata (see result 2)
+3. Answer the proposal by re-sending the completed Task-T request on the same task and context with the carried negotiationContext (performative ACCEPT) (see result 3)
+4. Read the final state and artifact (see result 4)
+5. Cleanup: clear Mock LLM captures (see result 5)","1. The task reaches INPUT_REQUIRED and no artifact is delivered before it
+2. The status message metadata has templateUri=Negotiation-T/information-negotiation/propose/v1, negotiationContext.round=1, maxRounds=5, performative=PROPOSE, and the proposal text lists the missing target slot (任务目标) as a required information item
+3. The re-sent request raises no second proposal
+4. The final state is COMPLETED with the energy-saving report artifact of case 001
+5. GET /_control/requests is empty",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:smoke;automation_mapping:e2e/system-integration/test_intent_energy_saving.py::test_missing_target_slot_proposes_once_then_accept_completes
+26-winter,Rejected proposal cancels the request without an answer,[SIT-intent-energy-saving-003],system-integration,registry-center;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, the mockagent gateway (MOCKAGENT_GATEWAY_URL) and the Mock LLM are up; SIT_LLM_MODE=mock; gateway started with the S5 agents-directory override; 任务目标 blank; default Mock LLM rules","1. Send the Task-T request and read the INPUT_REQUIRED state (see result 1)
+2. Reply with a Negotiation-T REJECT message carrying the same negotiationContext with performative REJECT (see result 2)
+3. Cleanup: clear Mock LLM captures (see result 3)","1. One proposal as in case 002
+2. The final state is CANCELED with a status message stating the client rejected the negotiation; no artifact was delivered
+3. GET /_control/requests is empty",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_intent_energy_saving.py::test_rejected_proposal_cancels_without_answer
+26-winter,Unanswered proposals stop after the agreed round limit,[SIT-intent-energy-saving-004],system-integration,registry-center;a2a-t-sdk;mockagent,https://github.com/project-openan/integration-test/issues/34,System Test,P1,"Registry Center, the mockagent gateway (MOCKAGENT_GATEWAY_URL) and the Mock LLM are up; SIT_LLM_MODE=mock; gateway started with the S5 agents-directory override; 任务目标 blank; default Mock LLM rules","1. Send the Task-T request (see result 1)
+2. Each time the worker proposes, re-send the unchanged request on the same task with the carried negotiationContext (performative ACCEPT); the worker raises the next proposal with round+1; count the proposals until a terminal state (see result 2)
+3. Read the terminal state and message (see result 3)
+4. Cleanup: clear Mock LLM captures (see result 4)","1. The first proposal carries round=1
+2. Exactly five INPUT_REQUIRED proposals with round 1 to 5 and maxRounds=5
+3. The terminal state is FAILED with a status message stating the negotiation rounds are exhausted; no artifact
+4. GET /_control/requests is empty",Yes,,OpenAN Component WGs,Integration Testing WG,status:ready;design_method:Scenario Method;language_profile:python;protocol_primitive:Task-T|Negotiation-T;environment:online;execution_strategy:full;automation_mapping:e2e/system-integration/test_intent_energy_saving.py::test_unanswered_proposals_stop_at_round_limit

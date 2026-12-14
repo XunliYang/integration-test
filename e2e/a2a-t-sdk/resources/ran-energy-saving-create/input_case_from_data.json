@@ -1,0 +1,42 @@
+[
+  {
+    "id": "FIT-a2a-t-sdk-from-data-001",
+    "case_name": "Structured input renders template and fills params",
+    "priority": "P1",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "03-正常-结构化输入",
+    "caseDesc": "结构化 data+schema 渲染出模板，并完成参数填充",
+    "caseCategory": "正常",
+    "mock": {"slot_result": "DEFAULT_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt_from_data_with_schema",
+        "args": {
+          "data": {"region": "A2ATestRegion", "rat": "NR"},
+          "schema": {"region": "geographic area", "rat": "cell radio access technology"},
+          "template_uri": "Task-T/network-layer/ran-energy-saving/v1"
+        }
+      },
+      {
+        "api": "validate_task_prompt_and_data_filling",
+        "args": {
+          "schema": {"area": "the coverage area"},
+          "template_uri": "Task-T/network-layer/ran-energy-saving/v1",
+          "prompt": {"$fromStep": 1, "$field": "prompt_text"}
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "success",
+        "template_uri": "Task-T/network-layer/ran-energy-saving/v1",
+        "headings": ["## Operation Type"],
+        "check_extension_uri": true
+      },
+      {
+        "result": "success",
+        "data": {"area": "A2ATestRegion"}
+      }
+    ]
+  }
+]

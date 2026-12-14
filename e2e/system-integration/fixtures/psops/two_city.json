@@ -1,0 +1,36 @@
+{
+  "name": "SIT SPN跨城专线故障诊断与汇总",
+  "description": "Shape of the bundled template spn_cross_city_diagnosis: two SPN domain agents diagnose in parallel, the Host Agent aggregates both results in a SelfLoop step.",
+  "steps": [
+    {
+      "name": "diagnosis_city1",
+      "type": "AllSuccess",
+      "subtasks": [
+        {"description": "SPN专线故障诊断", "agent": "SPN Domain Agent City1", "skill": "SPN-private-line-service-complain-diagnosis", "status": "pending"}
+      ],
+      "next": [{"step": "merge_analysis", "condition": ""}],
+      "layer": 0,
+      "context_from": null
+    },
+    {
+      "name": "diagnosis_city2",
+      "type": "AllSuccess",
+      "subtasks": [
+        {"description": "SPN专线故障诊断", "agent": "SPN Domain Agent City2", "skill": "SPN-private-line-service-complain-diagnosis-city2", "status": "pending"}
+      ],
+      "next": [{"step": "merge_analysis", "condition": ""}],
+      "layer": 0,
+      "context_from": null
+    },
+    {
+      "name": "merge_analysis",
+      "type": "SelfLoop",
+      "subtasks": [
+        {"description": "汇总两地市OMC诊断结论", "agent": "Host Agent", "skill": "result-aggregation", "status": "pending"}
+      ],
+      "next": [{"step": "end", "condition": ""}],
+      "layer": 1,
+      "context_from": ["diagnosis_city1", "diagnosis_city2"]
+    }
+  ]
+}

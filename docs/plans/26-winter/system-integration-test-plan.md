@@ -1,8 +1,9 @@
 # OpenAN System Integration Test Plan
 
-> Version: v0.2 | Date: 2026-12-01 | Author: Junjie Huang | Review status: Pending review
+> Version: v0.3 | Date: 2026-12-01 | Author: Junjie Huang | Review status: Pending review
 > Related feature proposal: [integration-test#34](https://github.com/project-openan/integration-test/issues/34) | Version milestone: `26-winter`
 > Archive path: `docs/plans/26-winter/`
+> Terms: [glossary.md](../../glossary.md)
 
 ---
 
@@ -10,27 +11,27 @@
 
 ### 1.1 Purpose
 
-This plan defines the release-level System Integration Testing (SIT) scope for the OpenAN `26-winter` release. It verifies five end-to-end application scenarios across Registry Center, Orchestration Center, OpenAN Portal, the workflow execution engine, A2A-T SDKs, sample agents, and external-system stubs on a real deployment, plus seven proposed cross-cutting candidates pending Integration Testing WG approval.
+This plan defines the release-level System Integration Testing (SIT) scope for the OpenAN `26-winter` release. It verifies five business scenarios extracted from the published OpenAN use cases on the components that actually realize them: Registry Center, Orchestration Center (backend, sample Host Agent and SPN workers), the workflow execution engine, the A2A-T SDKs, openan-demo `mockagent` instances as workers, and a test-owned Mock LLM that makes every LLM-dependent step deterministic.
 
-The detailed scenario inventory is in [sit-scenarios.md](sit-scenarios.md). The five scenario specifications linked below are the design source for the 42 designed rows in [testcases-system-integration.csv](testcases-system-integration.csv); the same table also carries 7 proposed candidate rows, so it holds 49 data rows in total.
+The scenario inventory is in [sit-scenarios.md](sit-scenarios.md). The five scenario specifications linked below are the design source for the 37 rows in [testcases-system-integration.csv](testcases-system-integration.csv). A sixth scenario (cross-domain fault handling, CMCC Fujian) is registered without code because no OpenAN component realizes it.
 
 ### 1.2 Scope
 
 **In scope**:
 
-- Multi-feature closed loops: intent intake, workflow handling, agent discovery, A2A-T collaboration, result write-back, and terminal state;
-- Fixed-workflow and dynamically negotiated complaint handling;
-- Read-only diagnosis and explicitly authorized optimization/restoration paths;
-- Cross-tier, cross-city, and multi-vendor collaboration represented by real network calls and test-controlled collaborators;
-- Deterministic functional and exception assertions, fixture isolation, and environment restoration.
+- Realization of each published closed loop on OpenAN components: Intent entry (Orchestration-driven execution and direct invocation), PSOP generation and recall, Host Agent execution, worker collaboration over Task-T, Negotiation-T outcomes, the Authorization-T / Notification-T lifecycle of the sample agents, conditional routing to closure or expert handoff;
+- Deterministic assertions on real outputs: HTTP envelopes, SSE frame sequences, A2A task states and artifacts, execution records, registry cards, Mock LLM captures;
+- Exception paths that the components define: worker unreachable or unregistered, PSOP declared for another host, no matching workflow, invalid generated PSOP, negotiation rejected / aborted / exhausted;
+- Three non-gating real-LLM variant cases with structure-only assertions.
 
 **Out of scope**:
 
-- Single-module behavior owned by component UT or FIT;
-- A2A-T protocol conformance and cross-language transport equivalence owned by the specialized protocol plan;
+- Single-module behavior owned by component UT or FIT (`e2e/orchestration-center/`, `e2e/registry-center/`, `e2e/openan-installation/`);
+- A2A-T protocol conformance and cross-language SDK interop owned by the specialized protocol plan;
+- Business systems of the published cases without an OpenAN component: call centers, process centers, element management systems, network elements, operator deployment tiers;
+- openan-demo's own behavior (a test dependency, not an object under test);
 - Pure UI layout and styling;
-- Performance, capacity, 7x24h stability, security, and compatibility benchmarks owned by their specialized plans;
-- Contracts listed as open items until the responsible WG confirms them.
+- Performance, capacity, 7x24h stability, security and compatibility benchmarks owned by their specialized plans.
 
 ### 1.3 References
 
@@ -39,28 +40,28 @@ The detailed scenario inventory is in [sit-scenarios.md](sit-scenarios.md). The 
 | SIT tracking issue | [integration-test#34](https://github.com/project-openan/integration-test/issues/34) |
 | OpenAN Integration Testing Process and Framework | `docs/OpenAN Integration Testing Process and Framework.md` |
 | SIT scenario inventory | `docs/plans/26-winter/sit-scenarios.md` |
-| S1 specification | `docs/plans/26-winter/sit-specs/complaint-handling.md` |
-| S2 specification | `docs/plans/26-winter/sit-specs/cross-domain-complaint.md` |
-| S3 specification | `docs/plans/26-winter/sit-specs/intent-energy-saving.md` |
-| S4 specification | `docs/plans/26-winter/sit-specs/spn-line-diagnosis.md` |
-| S5 specification | `docs/plans/26-winter/sit-specs/spn-line-full-process.md` |
+| S1 specification | `docs/plans/26-winter/sit-specs/spn-line-diagnosis.md` |
+| S2 specification | `docs/plans/26-winter/sit-specs/spn-line-full-process.md` |
+| S3 specification | `docs/plans/26-winter/sit-specs/cross-domain-complaint.md` |
+| S4 specification | `docs/plans/26-winter/sit-specs/complaint-handling.md` |
+| S5 specification | `docs/plans/26-winter/sit-specs/intent-energy-saving.md` |
 | Case-table field rules | `docs/templates/testcases-template-fields.md` |
 | Best-practice sources | https://openan.dev/best-practices.html |
+| Glossary | `docs/glossary.md` |
 
 ## 2. Objects Under Test
 
-| Component | Repository / package | Version/Build | Test Layer | Notes |
+| Component | Repository / package | Version/Build | Test Layer | Realized capability under test |
 |------|------|----------|----------|------|
-| Registry Center | `registry-center` | RC image selected by `IMAGE_REGISTRY` / `IMAGE_TAG` | SIT | AgentCard registration and discovery |
-| Orchestration Center | `orchestration-center` | Same RC build | SIT | Workflow recall/composition, execution-event ingest/replay, and the merged execution-record view |
-| OpenAN Portal | `openan-portal` | Portal build aligned with the RC portal tag (`OPENAN_INSTALL_PORTAL_TAG`) | SIT | Execution Center and execution-record UI, observation-center plugin views |
-| Workflow execution engine | `workflow-exec-engine` | Pinned by the center requirements (`>=0.1.2,<0.2`) | SIT dependency | Host-agent workflow execution and execution-event reporting (reporter plus durable spool; reporting never blocks execution) |
-| A2A-T SDK | `a2a-t-sdk-python` / `a2a-t-sdk-java` | Version constrained by the RC component | SIT dependency | Business-loop Task-T / Negotiation-T / Authorization-T / Notification-T behavior |
-| Sample Agents | `orchestration-center/samples`, `openan-demo/mockagent` | Same RC scenario package | SIT dependency | Deterministic domain-agent collaborators |
-| External-system stubs | Test-owned NOC, EOMS, OMC, and network-element fixtures | Test implementation version | SIT dependency | Controlled contracts and evidence capture; no production writes |
-| Installation & Deployment | `openan-installation` | RC deployment artifact | SIT dependency | Online Helm or Offline Compose as supported by the lab |
+| Registry Center | `registry-center` | Environment build (`agent_registry`, :5000) | SIT | AgentCard registration and discovery; cards of the Host Agent, the SPN workers and the mockagent workers |
+| Orchestration Center backend | `orchestration-center` (`orchestrate/`, :5001) | Environment build; `persistence_mode=file`, `deployment_mode=single` | SIT | PSOP storage, intent-to-PSOP generation (`/api/v1/orchestrate/intent`), workflow recall (`/api/v1/orchestrate/search`, `/retrieve-*`), Orchestration-driven execution (`/rest/v1/orchestrate/execute`, `/dispatch`, `/api/v1/orchestrate/execute`), SSE relay, execution records, template import, AgentCard proxy |
+| Orchestration Center sample agents | `orchestration-center/samples` (`python -m samples.start_agents_server`) | Same checkout | SIT | `Host Agent` (:8904): Task-T generation, SelfLoop aggregation, conditional routing, Negotiation-T answers, Authorization-T / Notification-T lifecycle; `SPN Domain Agent City1` / `City2` (:26335 / :26336): Task-T validation, Negotiation-T proposals, policy whitelist, recovery-result push |
+| Workflow execution engine | `workflow-exec-engine` | `>=0.1.2,<0.2` (inside the Host Agent) | SIT dependency | DAG scheduling, remote task wait, Negotiation-T loop (`max_negotiation_exchanges=3`), event contract |
+| A2A-T SDK | `a2a-t-sdk-python` | `>=1.2.0,<2` (inside the Host Agent, the workers, the mockagent instances and the test client) | SIT dependency | Task-T / Negotiation-T / Authorization-T / Notification-T content generation and validation |
+| mockagent workers | `openan-demo/mockagent` (gateway :9300) | Environment checkout | SIT dependency | Workers for S4 (`service-assurance-stub`, `fault-diagnosis-stub`, `livestream-stub`, `wireless-domain-stub`) and S5 (`energy-saving-stub`); not an object under test |
+| Mock LLM | `e2e/system-integration/utils/mock_llm/` | Test package | Test infrastructure | OpenAI-compatible scripted responses for every LLM call of the components; control API for per-case rules and request captures |
 
-Only components participating in a case are declared in that row's `Component Deps`. A component being deployed but not participating is not sufficient reason to add its code label.
+Only components participating in a case are declared in that row's `Component Deps`. The Mock LLM is test infrastructure and never appears in `Component Deps`.
 
 ## 3. Test Strategy
 
@@ -69,86 +70,81 @@ Only components participating in a case are declared in that row's `Component De
 | Layer | Executor | Scope |
 |------|--------|------|
 | FIT | Feature WG | Feature-level integration correctness and module contracts |
-| SIT | Integration Testing WG | The five cross-feature business closed loops in this plan |
+| SIT | Integration Testing WG | The five cross-component business scenarios in this plan |
 
 ### 3.2 Test Types
 
-- [x] Functional testing: business status, component identifiers, structured results, and event chains;
-- [x] Exception testing: unavailable agents, rejected negotiation, failed writes, and degraded terminal states;
-- [ ] Protocol conformance testing: covered by the specialized A2A-T protocol plan;
-- [ ] Performance, stress, stability, security, compatibility, and deployment benchmarking: covered by specialized plans.
+- [x] Functional testing: frame sequences, task states, identifiers, structured results, records;
+- [x] Exception testing: unreachable or unregistered workers, declared host mismatch, no matching workflow, invalid generated PSOP;
+- [x] Protocol testing: Negotiation-T outcomes (accept / reject / abort / ACCEPT failing worker-side validation), Authorization-T policy delivery and whitelist, Notification-T subscription and recovery-result push;
+- [ ] Performance, stress, stability, security, compatibility, deployment benchmarking: covered by specialized plans.
 
 ### 3.3 Test Method
 
-- Execute Ready cases on a real Kubernetes cluster or supported Compose environment; do not replace the services under test with in-process mocks;
-- Use sample agents and test-owned stubs only for external collaborators and controlled fault injection;
-- Use mock LLM mode for deterministic CI; optional real-LLM runs assert identifiers, structure, status, and state rather than generated wording;
-- Use bounded framework waits and event-driven synchronization, never `sleep`;
-- Isolate mutable fixtures per case and restore all test-controlled state in `finally`/teardown;
-- Preserve event traces, execution records, logs, and Kubernetes evidence in `EVIDENCE_DIR` on failure.
+- Execute on an environment-provided stack: the developer or CI starts the Registry Center, the Orchestration Center with its sample agents, the mockagent gateway and the Mock LLM as described in `e2e/system-integration/README.md`; the test package starts no product component;
+- Use the Mock LLM for every gating case: all LLM consumers (the center's `models.yaml`, the A2A-T SDK `.env` of the samples, the mockagent instance of S5) point at it; per-case outcomes are forced through its control API and cleared in teardown;
+- Real-LLM runs are variant cases (`llm=real`, `execution=slow`) selected by `SIT_LLM_MODE=real`; they assert identifiers, structure, status and state, never generated wording;
+- Use bounded waits only: SSE streams are consumed to their terminal frame, records are polled after the stream closes, Notification-T pushes are read with an explicit bound, the Mock LLM is queried through its control API; never `sleep`;
+- Isolate mutable fixtures per case (test-owned PSOPs and cards, Mock LLM rules, worker policy) and restore all test-controlled state in teardown;
+- Preserve frame lists, execution records, Mock LLM captures and agent logs in `EVIDENCE_DIR` on failure.
 
 ### 3.4 Automation Strategy
 
-- Every P0/P1 row has `Automatable=Yes` as its final automation requirement and a planned test-function mapping in the scenario specification;
-- `status:ready` means the requirement link, contract, fixture, deterministic expected result, cleanup, and automation mapping are sufficiently defined for implementation;
-- `status:draft` means a named open item blocks implementation. Draft rows are design inventory only: they are excluded from current smoke/full selection and current pass-rate denominators;
-- Current readiness of this table: 6 rows are Ready and 43 are Draft (36 designed Draft rows plus 7 WG-pending candidates); among the 38 P0/P1 rows, 5 are Ready (2 of the 12 P0 rows) and 33 are Draft;
-- A Draft row becomes Ready only after its blocking contract is linked or resolved and the matrix, specification, and CSV are updated together;
-- No SIT automation code is merged in the current branch: every row keeps `Automated Test` empty, the cases are designed and automation is in progress (target 2026-12-05);
-- Ready P0/P1 cases require 100% automation and repeatability. Final SIT exit cannot claim complete scenario coverage while release-required cases remain Draft; any scope change requires Integration Testing WG approval and an update to the plan and tracking issue.
+- Every row has `Automatable=Yes`, `status:ready` and a test-function mapping in its specification; no row is blocked by an open contract;
+- Case rows use `System Test` (the cross-component closed-loop type); the generator's `System Test` support (skills/e2e-test-code-gen) lands them in one package with one file per scenario;
+- `SIT_LLM_MODE` selects the executable set: `mock` runs the 34 Mock LLM cases and skips the 3 `llm=real` cases with an explicit reason; `real` runs the 3 `llm=real` cases and skips the Mock LLM cases. Skips caused by the LLM mode are reported as "not selected" and are not gate skips;
+- Serial execution only: Mock LLM rules and captures are process-wide and S2-007 mutates a worker policy.
 
 ## 4. Test Scenarios
 
-| Scenario ID | Scenario Description | Components | Case Count | Priority Distribution | Specification |
-|---------|---------|----------|------------|-----------------------|---------------|
-| S1 | Broadband complaint: fixed workflow, discovery, multi-agent diagnosis, closure or expert handoff | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk; mockagent | 8 | P0 2 / P1 4 / P2 2 | [S1](sit-specs/complaint-handling.md) |
-| S2 | Mobile cross-domain complaint: group-province collaboration, negotiation, diagnosis, write-back | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk; mockagent | 8 | P0 2 / P1 4 / P2 2 | [S2](sit-specs/cross-domain-complaint.md) |
-| S3 | Intent-driven energy-cost optimization with guardrails and effect evaluation | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk; mockagent | 8 | P0 2 / P1 4 / P2 2 | [S3](sit-specs/intent-energy-saving.md) |
-| S4 | Single-city SPN diagnosis through direct or orchestration-driven integration | registry-center; a2a-t-sdk; workflow-exec-engine; mockagent; orchestration-center only where used | 8 | P0 2 / P1 4 / P2 2 | [S4](sit-specs/spn-line-diagnosis.md) |
-| S5 | Cross-city SPN diagnosis, authorized restoration, verification, notification, and closure | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk; mockagent | 10 | P0 2 / P1 7 / P2 1 | [S5](sit-specs/spn-line-full-process.md) |
+| Scenario ID | Scenario Description | Components | Case Count | Priority Distribution | Realization | Specification |
+|---------|---------|----------|------------|-----------------------|---------------|---------------|
+| S1 | SPN dedicated-line complaint, single city: orchestration-driven execution and direct invocation, with and without negotiation | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk | 9 | P0 3 / P1 5 / P2 1 | Complete on the sample Host Agent and SPN workers | [S1](sit-specs/spn-line-diagnosis.md) |
+| S2 | SPN dedicated-line complaint, cross-city full process: parallel diagnosis, aggregation, negotiation outcomes, Authorization-T / Notification-T lifecycle | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk | 9 | P0 2 / P1 5 / P2 2 | Complete for diagnosis, aggregation and the sample lifecycle; OMC restoration and performance verification have no component | [S2](sit-specs/spn-line-full-process.md) |
+| S3 | Cross-domain collaborative complaint handling without a pre-coded workflow: generation, recall, intent-driven execution | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk | 8 | P0 2 / P1 4 / P2 2 | Complete through the center's generator and retrieval | [S3](sit-specs/cross-domain-complaint.md) |
+| S4 | Home broadband complaint handling: branch workflows, three workers per branch, closure or expert handoff | orchestration-center; registry-center; workflow-exec-engine; a2a-t-sdk; mockagent | 7 | P0 3 / P1 3 / P2 1 | Complete with mockagent instances as workers | [S4](sit-specs/complaint-handling.md) |
+| S5 | Intent-driven RAN energy saving: Task-T request, validation and Negotiation-T with the RAN worker | registry-center; a2a-t-sdk; mockagent | 4 | P0 2 / P1 2 / P2 0 | Partial: Task-T and Negotiation-T only; execution and evaluation have no component | [S5](sit-specs/intent-energy-saving.md) |
+| S6 | Cross-domain fault handling (P&E + wireless) | - | 0 | - | None (AN L4 cards only, no executor) | registered in [sit-scenarios.md](sit-scenarios.md) §3 |
 
-The CSV additionally carries 7 proposed cross-cutting candidates that are not part of S1-S5 (P0 2 / P1 3 / P2 2): execution-observation (2 rows), declared-host-dispatch, execution-center-view, spg-role-execution, agent-liveness-heartbeat, and workflow-authoring-roundtrip. They are design inventory pending Integration Testing WG approval and are excluded from smoke/full selection and from pass-rate denominators (see [sit-scenarios.md](sit-scenarios.md) for the proposed slugs).
-
-The case-level `Status` and `Execution` columns in each specification are authoritative for current execution selection. The CSV carries the same state as `status:ready` or `status:draft` in Notes.
+The case-level `Status` and `Execution` columns in each specification are authoritative for execution selection; the CSV carries the same state as `status:ready` and `execution_strategy` in Notes.
 
 ## 5. Test Case Design
 
 ### 5.1 Numbering Rules
 
-- Case IDs follow `[SIT-<scenario>-<number>]` and are globally unique;
-- Each scenario numbers its own cases from `001`; a variant of an existing scenario stays in that scenario (for example the reporting-bypass row is `[SIT-execution-observation-002]`) instead of inventing a new slug;
-- S1 continues from the existing `[SIT-complaint-handling-001]` template example without renumbering;
-- SIT automation files follow the SIT-local layout `e2e/system-integration/<scenario>/test_<scenario>.py` with functions `test_<action>_<expected_result>`; this per-scenario directory groups cases that share the same closed loop and is a deliberate deviation from Framework §6.2's flat `system-integration/test_<scenario>.py`, to be confirmed by the Integration Testing WG.
-- This plan contains 49 case-table rows: 42 designed cases across the five scenario specifications (P0 10 / P1 23 / P2 9) and 7 proposed cross-cutting candidates pending WG approval (P0 2 / P1 3 / P2 2); the table total is P0 12 / P1 26 / P2 11.
+- Case IDs follow `[SIT-<scenario>-<number>]` with the scenario slug as the `<scenario>` segment and are globally unique;
+- Each scenario numbers its own cases from `001`; a variant of an existing scenario stays in that scenario instead of inventing a new slug;
+- S4 continues the existing `[SIT-complaint-handling-001]` slug from `docs/templates/testcases-template.csv`; the S-number order of the inventory does not affect case IDs;
+- SIT automation follows Framework §6.2: one directory `e2e/system-integration/` with one file per scenario `test_<scenario>.py`, functions `test_<action>_<expected_result>`, shared clients in `utils/`;
+- This plan contains 37 case rows: S1 9, S2 9, S3 8, S4 7, S5 4 (P0 12 / P1 19 / P2 6); 3 of them are real-LLM variant cases.
 
 ### 5.2 Priority Definitions
 
-| Priority | Definition | Ready-case Pass Requirement |
+| Priority | Definition | Pass Requirement |
 |--------|------|---------------------------|
 | P0 | Core closed-loop path | 100% |
 | P1 | Major functionality and defined degradation | 100% |
-| P2 | General variants | At least 80% for intermediate execution; final SIT exit follows Framework §8.3 |
+| P2 | General variants and non-gating real-LLM variants | At least 80% for intermediate execution; final SIT exit follows Framework §8.3 |
 
-Draft cases are not converted into passes, skips, or executable failures; they remain outside current execution denominators until Ready.
+Cases not selected by the environment's `SIT_LLM_MODE` are outside every denominator.
 
 ### 5.3 Label Dimensions
 
-Every automated case carries `feature=system-integration`, `environment`, case-derived `components`, `priority`, `execution=smoke|full|slow`, the milestone, and the Case ID. Draft cases receive no current smoke/full label until they become Ready.
+Every automated case carries `feature=system-integration`, `environment=online`, case-derived `components`, `priority`, `execution=smoke|full|slow`, `milestone=26-winter`, the Case ID, and `llm=real` on the three real-LLM variants.
 
 ### 5.4 Case Table
 
-The 16-column case table is archived at `docs/plans/26-winter/testcases-system-integration.csv`. Its header is verbatim from the repository template; no status column is added. Readiness and orchestration metadata are carried in Notes as semicolon-separated `key:value` entries.
+The 16-column case table is archived at `docs/plans/26-winter/testcases-system-integration.csv`. Its header is verbatim from the repository template; no status column is added. Readiness and orchestration metadata are carried in Notes as semicolon-separated `key:value` entries (`status`, `design_method`, `language_profile`, `protocol_primitive`, `environment`, `execution_strategy`, `automation_mapping`, `llm`).
 
-Every P0/P1 row links to [integration-test#34](https://github.com/project-openan/integration-test/issues/34) as the SIT scenario epic. Component requirement issues may be added alongside it when a more specific approved requirement exists.
+Every P0/P1 row links to [integration-test#34](https://github.com/project-openan/integration-test/issues/34) as the SIT scenario epic.
 
 ### 5.5 Case Design Requirements
 
-- Every P0/P1 case has independent preconditions, numbered steps, deterministic assertions, cleanup/recovery, and a planned test-function mapping;
-- Each numbered step holds one action. Consecutive actions whose effect can only be judged together (for example a fault injection and the probe that observes it) are separate steps that share one `see result N`, as the case review checklist allows;
-- No case relies on “same as” another case for required execution content;
-- Different fault modes are separate cases or explicitly parameterized runs with independent setup, assertions, and teardown;
-- Parallel behavior uses controlled synchronization or structural assertions, never timing assumptions based on agent speed;
-- Each case is independently runnable and leaves no orphaned task, workflow, registration, authorization, ticket, or stub state.
+- Every case has independent preconditions, numbered steps, deterministic assertions, cleanup/recovery, and a test-function mapping;
+- Each numbered step holds one action; each `see result N` maps to exactly one assertion;
+- No case relies on "same as" another case; different fault modes are separate cases;
+- Parallel behavior uses structural assertions (both `step_start` before both `step_complete`), never timing;
+- Each case is independently runnable and leaves no orphaned PSOP, execution, card, Mock LLM rule or worker policy.
 
 ## 6. Test Environment and Data
 
@@ -156,76 +152,74 @@ Every P0/P1 row links to [integration-test#34](https://github.com/project-openan
 
 | Item | Value |
 |----|------|
-| Deployment mode | Online Helm or Offline Compose, according to the scenario and supported lab mode |
-| Environment provider | Integration Testing WG |
-| Build under test | RC artifact identified by `IMAGE_REGISTRY` and `IMAGE_TAG` |
-| Network path | Real cross-service and cross-tier network calls; no in-process substitution |
-| Evidence | JUnit XML plus traces, logs, and cluster events archived per run |
+| Deployment mode | Environment-provided local stack: Registry Center, Orchestration Center (`python -m orchestrate.start`), sample agents (`python -m samples.start_agents_server`), mockagent gateway, Mock LLM |
+| Environment provider | Developer workstation or CI host, following `e2e/system-integration/README.md` |
+| Build under test | Component checkouts or images identified by the environment; `workflow-exec-engine>=0.1.2,<0.2`, `a2a-t-sdk>=1.2.0,<2` |
+| Network path | Real HTTP/HTTPS and A2A calls between test, center, Host Agent, workers and Mock LLM; no in-process substitution |
+| Evidence | JUnit XML plus frame lists, records, Mock LLM captures and agent logs archived per run |
 
 ### 6.2 Dependent Services
 
 | Dependency | Configuration | Notes |
 |------|------|------|
-| LLM | Existing model configuration or `USE_MOCK_LLM=true` | Mock mode is the deterministic default |
-| Registry identity | Existing mTLS certificate variables | Secrets remain external to the repository |
-| Sample agents | `MOCK_AGENTS_HOST` / `SAMPLE_AGENTS_HOST` | Scenario payloads are versioned test fixtures |
-| External-system stubs | Existing endpoint injection or a future reviewed variable | NOC/EOMS/OMC/NE contracts remain Draft where unresolved |
-| Execution observation ingest | `OPENAN_CENTER_EVENTS_URL`, `OPENAN_EXECUTION_TOKEN`, `OPENAN_EXECUTION_SOURCE`, `OPENAN_EXECUTION_SPOOL`, `OPENAN_PSOP_ACCESS_TOKEN` | Host-side execution reporting into `/api/v1/execution-events`; reporting is a bypass that never blocks business execution |
-| Reporting authorization | `OPENAN_EXECUTION_HOSTS` | Maps an optional source-token credential to permitted PSOP IDs |
-| Center dispatch proof | `OPENAN_CENTER_DISPATCH_KEY` | Shared key for test cases that start with a signed center dispatch |
+| Mock LLM | `MOCK_LLM_URL` | Started before the components; the center's `models.yaml`, the samples' `.env` (`A2AT_LLM_BASE_URL`) and the S5 mockagent instance point at it |
+| LLM mode | `SIT_LLM_MODE=mock` (default) / `real` | Selects the executable set (§3.4) |
+| Registry identity | `REGISTRY_ACCESS_TOKEN`, `REGISTRY_VERIFY_TLS` | Secrets stay outside the repository |
+| Center identity | `ORCH_ACCESS_PASSWORD` | File-mode `admin` account; the test mints its own Bearer token |
+| Sample agents | `AGENTS_VERIFY_TLS=false` | Self-signed certificates generated by `generate_selfsign_cert`; URLs are read from the registry cards |
+| mockagent gateway | `MOCKAGENT_GATEWAY_URL` | Cards registered with `tools/register_mockagents.py`; the S5 instance uses the test package's agents directory through `MOCK_AGENT_AGENTS_DIR` |
+| Real LLM (variant cases only) | Component LLM configuration of the environment | `SIT_LLM_MODE=real`; never configured from the test package |
 
 ### 6.3 Test Data
 
-- Signed AgentCards and organization ownership fixtures;
-- Fixed workflow definitions and complaint intents;
-- Domain-specific fault evidence and expected structured classifications;
-- Tariff schedules, guardrails, precomputed decision results, and simulated network-element state;
-- SPN line data, authorization decisions, restoration outcomes, and performance samples;
-- Test-controlled synchronization barriers for parallel diagnosis.
+- Test-owned PSOPs per case (single-city, two-city, branch, declared-host and fault variants) and generated PSOPs from marker Intents;
+- Marker Intents and Mock LLM rule tables (generation, retrieval, negotiation outcome, routing);
+- Test-owned registry cards for unreachable workers;
+- Authorization-T / Notification-T requests built with the a2a-t SDK from the sample lifecycle's data;
+- Energy-saving Task-T data with the `ran-energy-saving` slots.
 
 ### 6.4 Environment Variables
 
-This refresh introduces the cross-feature SIT variables consumed by the execution-observation and dispatch cases, and the SIT refresh PR writes them to `e2e/.env.template` in the same change, without committing credentials, addresses, or tokens. The variables are `OPENAN_CENTER_DISPATCH_KEY`, `OPENAN_EXECUTION_HOSTS`, `OPENAN_CENTER_EVENTS_URL`, `OPENAN_EXECUTION_TOKEN`, `OPENAN_EXECUTION_SOURCE`, `OPENAN_EXECUTION_SPOOL`, and `OPENAN_PSOP_ACCESS_TOKEN`; the same template section also adds the workflow-engine-sdk FIT and demo-stub plumbing (`SDK_FIXTURE_DIR`, `SDK_SEND_TIMEOUT_SECONDS`, `MOCKAGENT_GATEWAY_URL`, `MOCKAGENT_SEED_CARDS`, `MOCK_AGENT_HEARTBEAT_ENABLED`) and the per-suite scratch directory (`E2E_TMP_ROOT`). Variables still listed only in scenario Open Items remain candidates; the automation PR that consumes one must add it to `e2e/.env.template` and the README in the same change.
+`e2e/.env.template` carries the SIT contract: `REGISTRY_CENTER_URL`, `REGISTRY_ACCESS_TOKEN`, `REGISTRY_VERIFY_TLS`, `ORCHESTRATION_CENTER_URL`, `ORCH_ACCESS_PASSWORD`, `MOCK_LLM_URL`, `SIT_LLM_MODE`, `AGENTS_VERIFY_TLS`, `MOCKAGENT_GATEWAY_URL`, `EVIDENCE_DIR`. SIT consumes no other variable: `USE_MOCK_LLM` names a switch no component implements, and the execution-observation and dispatch variables in the template belong to the component FIT plans. A variable that a future automation PR consumes must be added to the template and the README in the same change.
 
 ## 7. Entry and Exit Criteria
 
 | Gate | Criteria | Source |
 |------|----------|--------|
-| Design entry | Scenario inventory, specification, CSV row, requirement link, and readiness state are aligned | This plan |
-| Automation entry for a case | `status:ready`; contracts and fixtures confirmed; deterministic assertions and cleanup defined | This plan §3.4 |
-| Current smoke/full execution | Select Ready rows only; Draft rows are excluded explicitly, not skipped at runtime | Framework §7.2 and this plan |
-| Current Ready-case gate | Ready P0/P1 pass rate 100%; no missing assertions or unmanaged mutable state | Framework §8.3 |
-| Final SIT exit / release entry | Framework §8.3 requirements pass; all release-required cases are Ready and executed, or an approved scope change is recorded in #34 | Framework §8.3 |
+| Design entry | Scenario inventory, specification, CSV row, requirement link and readiness state are aligned | This plan |
+| Automation entry for a case | `status:ready` (all rows) | This plan §3.4 |
+| Smoke / full execution | Select by `execution` label under the environment's `SIT_LLM_MODE` | Framework §7.2 and this plan |
+| Ready-case gate | Selected P0/P1 pass rate 100%; no missing assertions or unmanaged mutable state | Framework §8.3 |
+| Final SIT exit / release entry | Framework §8.3 requirements pass; every selected case executed; S6 remains registered without code | Framework §8.3 |
 
 ## 8. Defect Management
 
-- Failed executed cases open issues with Case ID, build, environment, event trace, logs, and fixture state attached;
+- Failed executed cases open issues with Case ID, build, environment, frame list, execution record, Mock LLM captures and fixture state attached;
 - Severity and response follow Framework §9.1;
 - A fix adds or updates a regression case and reruns the affected scenario;
-- An unresolved design contract is tracked as an Open Item, not misreported as a product test failure.
+- A failure caused by the Mock LLM, the environment bring-up or mockagent is triaged as test infrastructure or dependency, not as a product defect.
 
 ## 9. Schedule and Responsibilities
 
 | Milestone | Date / Window | Owner | Deliverable |
 |------|--------|--------|--------|
 | Test plan and case-table review | Before RC execution | Integration Testing WG | Reviewed plan and 16-column CSV |
-| Open-contract resolution | Before affected case implementation | Responsible component WG | Contract linked to the scenario Open Item |
-| RC-0 full regression (closed) | 2026-10-30 through 2026-11-25; the full-regression record is archived in #34 | Integration Testing WG | Historical baseline only, not this round's execution window |
-| 26-winter SIT execution window (RC-1) | 2026-12-01 through 2026-12-16, per #34 | Integration Testing WG | Ready-case results, candidate triage, and final readiness disposition |
+| Mock LLM and environment bring-up | Before first automated run | Integration Testing WG | `e2e/system-integration/README.md`, Mock LLM, clients |
+| 26-winter SIT execution window (RC-1) | 2026-12-01 through 2026-12-16, per #34 | Integration Testing WG | Selected-case results and exit conclusion |
 | SIT report | After RC-1 execution | Integration Testing WG | `docs/reports/26-winter/` report and exit conclusion |
 
-Development ownership in the CSV is assigned to the participating OpenAN Component WGs; test design and execution ownership is the Integration Testing WG. Individual owners must be recorded in the execution report when assigned.
+Development ownership in the CSV is assigned to the participating OpenAN Component WGs; test design and execution ownership is the Integration Testing WG.
 
 ## 10. Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Open interface or state contracts | Case cannot be implemented deterministically | Keep the row Draft, name the blocker, and resolve it before automation |
-| LLM instability | Flaky routing or diagnosis assertions | Use mock mode and assert identifiers, structures, and states |
-| Timing-sensitive parallel assertions | False failures on valid schedules | Use bounded test-controlled barriers or structural parallel-flow assertions |
-| Fault injection leaves mutated state | Subsequent cases fail or production-like data is damaged | Use test-owned fixtures, `finally` restoration, and post-teardown health checks |
-| Incorrect component labels | Wrong environment provisioning or test selection | Derive labels from each CSV row's actual Component Deps |
-| Draft rows silently reduce release coverage | False SIT exit conclusion | Report Ready/Draft counts and require explicit WG-approved scope disposition |
+| Real LLM instability | Flaky variant cases | Variant cases are non-gating and assert structure only; gating cases use the Mock LLM |
+| Sample agents change their fixture behaviour (step names, blanked slot, whitelist) | Assertions on sample-specific behaviour fail | The specifications cite the behaviour; a change updates the specification and the case together |
+| Mock LLM rule leakage between cases | Wrong outcome in a later case | Rules are replaced and cleared through the control API in every setup and teardown; serial execution |
+| Fault injection leaves mutated state | Subsequent cases fail | Test-owned cards and PSOPs only; `finally` restoration of the worker policy; post-teardown assertions |
+| mockagent cards advertise loopback URLs | Cross-host runs dial the wrong address | Single-host bring-up; cross-host needs `--public-url-base` and re-registration (README known limitations) |
+| Incorrect component labels | Wrong environment provisioning | Derive labels from each CSV row's Component Deps |
 
 ## 11. Deliverables and Archive
 
@@ -235,14 +229,16 @@ Development ownership in the CSV is assigned to the participating OpenAN Compone
 | Scenario specifications | `docs/plans/26-winter/sit-specs/` |
 | Test plan | `docs/plans/26-winter/system-integration-test-plan.md` |
 | Case table | `docs/plans/26-winter/testcases-system-integration.csv` |
-| Automated test code | `e2e/system-integration/<scenario>/` (separate automation PR) |
-| Test report | `docs/reports/26-winter/` (separate execution/report PR) |
+| Automated test code and Mock LLM | `e2e/system-integration/` (automation PR) |
+| Test report | `docs/reports/26-winter/` (execution/report PR) |
+| Glossary | `docs/glossary.md` |
 
 ## 12. Revision History
 
 | Version | Date | Change |
 | --- | --- | --- |
-| v0.2 | 2026-12-01 | 26-winter SIT refresh: dependency pin `workflow-exec-engine>=0.1.2,<0.2`; fixed the entry point and evidence source for center dispatch cases and direct host cases; added the OpenAN Portal and observation/dispatch objects and environment variables; added 7 proposed candidates (49-row table); corrected the execution window and readiness counts |
+| v0.3 | 2026-12-01 | Rewrite on real component capabilities: six scenarios extracted from the four published use cases (S6 registered without code); 37 rows, all Ready; Mock LLM replaces the non-existent `USE_MOCK_LLM` switch; openan-demo mockagent as test dependency; sample agents as the SPN realization; three real-LLM variant cases; SIT variables reduced to the contract in §6.4 |
+| v0.2 | 2026-12-01 | 26-winter SIT refresh (superseded: based on contracts without a component realization) |
 | v0.1 | 2026-11-25 | Initial SIT plan |
 
 ## Appendix

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "FIT-a2a-t-sdk-plc-001",
+    "case_name": "Private line complaint renders template and fills params",
+    "priority": "P1",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "06-业务场景-专线投诉",
+    "caseDesc": "专线投诉场景：from_text 渲染 + 参数填充",
+    "caseCategory": "正常",
+    "mock": {"slot_result": "PRIVATE_LINE_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt_from_text",
+        "args": {
+          "text": "Diagnose the private line interruption fault for access port P180-SZ-PTN7900-23-TPA1EG24-17, event-id-20260511-09013.",
+          "template_uri": "Task-T/network-layer/private-line-complaint/v1"
+        }
+      },
+      {
+        "api": "validate_task_prompt_and_data_filling",
+        "args": {
+          "schema": {"area": "the coverage area"},
+          "template_uri": "Task-T/network-layer/private-line-complaint/v1",
+          "prompt": {"$fromStep": 1, "$field": "prompt_text"}
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "success",
+        "template_uri": "Task-T/network-layer/private-line-complaint/v1",
+        "headings": ["## Task Type", "## Task Description", "## Task Object", "## Task Context"]
+      },
+      {
+        "result": "success",
+        "data": {"area": "A2ATestRegion"}
+      }
+    ]
+  }
+]

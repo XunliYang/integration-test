@@ -1,0 +1,7 @@
+{
+  "_comment": "S2-003: every attempt to validate the worker's PROPOSE returns an invalid body; after the SDK's retries the Host Agent answers ABORT.",
+  "overrides": [
+    {"match": ["协商阶段：propose"], "status": 200, "body": {"semantic_verdict": true}},
+    {"match": ["Negotiation phase: propose"], "status": 200, "body": {"semantic_verdict": true}}
+  ]
+}

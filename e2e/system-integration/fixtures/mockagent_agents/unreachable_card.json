@@ -1,0 +1,24 @@
+{
+  "name": "mockagent_unreachable-stub",
+  "description": "SIT test-owned card: a mockagent worker whose gateway path is never started, so every call fails at the transport (closed loopback port 9).",
+  "version": "1.0.0",
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json", "text/plain"],
+  "provider": {"organization": "OpenAN-Stub", "url": "https://github.com/project-openan"},
+  "skills": [
+    {"id": "stub-responder", "name": "Stub responder", "description": "Returns stubbed business data for configured A2A-T templates", "tags": ["stub", "mock", "debug"]}
+  ],
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "extensions": [
+      {"uri": "https://projects.tmforum.org/a2aproject/telecommunication/extensions/Task-T/v1", "description": "Task-T structured prompt requests"},
+      {"uri": "https://projects.tmforum.org/a2aproject/telecommunication/extensions/Notification-T/v1", "description": "Notification-T structured prompt requests"},
+      {"uri": "https://projects.tmforum.org/a2aproject/telecommunication/extensions/Authorization-T/v1", "description": "Authorization-T structured prompt requests"},
+      {"uri": "https://projects.tmforum.org/a2aproject/telecommunication/extensions/Negotiation-T/v1", "description": "Negotiation-T structured prompt messages"}
+    ]
+  },
+  "supportedInterfaces": [
+    {"protocolBinding": "HTTP+JSON", "protocolVersion": "1.0.0", "url": "http://127.0.0.1:9/agents/unreachable-stub"}
+  ]
+}

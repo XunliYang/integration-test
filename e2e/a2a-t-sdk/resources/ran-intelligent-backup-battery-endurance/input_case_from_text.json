@@ -1,0 +1,40 @@
+[
+  {
+    "id": "FIT-a2a-t-sdk-backup-battery-001",
+    "case_name": "Backup battery endurance renders template and fills params",
+    "priority": "P1",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "08-业务场景-智能备电",
+    "caseDesc": "智能备电场景：from_text 渲染 + 参数填充",
+    "caseCategory": "正常",
+    "mock": {"slot_result": "BACKUP_BATTERY_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt_from_text",
+        "args": {
+          "text": "Create a wireless intelligent backup power task for Site A with a 4h backup power endurance target.",
+          "template_uri": "Task-T/network-layer/ran-intelligent-backup-battery-endurance/v1"
+        }
+      },
+      {
+        "api": "validate_task_prompt_and_data_filling",
+        "args": {
+          "schema": {"area": "the coverage area"},
+          "template_uri": "Task-T/network-layer/ran-intelligent-backup-battery-endurance/v1",
+          "prompt": {"$fromStep": 1, "$field": "prompt_text"}
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "success",
+        "template_uri": "Task-T/network-layer/ran-intelligent-backup-battery-endurance/v1",
+        "headings": ["## Operation Type", "## Task Type", "## Task Description", "## Task Object"]
+      },
+      {
+        "result": "success",
+        "data": {"area": "A2ATestRegion"}
+      }
+    ]
+  }
+]

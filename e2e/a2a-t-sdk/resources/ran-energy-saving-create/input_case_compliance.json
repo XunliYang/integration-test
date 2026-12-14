@@ -1,0 +1,37 @@
+[
+  {
+    "id": "FIT-a2a-t-sdk-compliance-001",
+    "case_name": "Compliance check passes end-to-end",
+    "priority": "P1",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "05-正常-合规校验",
+    "caseDesc": "客户端渲染后经服务端合规校验通过",
+    "caseCategory": "正常",
+    "mock": {"slot_result": "DEFAULT_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt_from_text",
+        "args": {
+          "text": "Implement energy-saving in A2ATestRegion region.",
+          "template_uri": "Task-T/network-layer/ran-energy-saving/v1"
+        }
+      },
+      {
+        "api": "check_task_prompt",
+        "args": {
+          "processed_prompt_text": {"$fromStep": 1, "$field": "prompt_text"}
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "success",
+        "template_uri": "Task-T/network-layer/ran-energy-saving/v1"
+      },
+      {
+        "result": "success",
+        "check_success": true
+      }
+    ]
+  }
+]

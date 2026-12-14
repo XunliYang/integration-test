@@ -35,6 +35,9 @@ export const DFX_TYPES = ['DFT', 'DFD', 'DFS', 'DFR', 'DFP', 'DFNS', 'DFC'];
 
 export const FIT_TYPES = ['Functional Test', 'Exception Test', 'Protocol Test'];
 
+/** Cross-component business closed loops (SIT): `SIT-<scenario>-<number>` rows, Module `system-integration`. */
+export const SIT_TYPES = ['System Test'];
+
 export const EXECUTION_STRATEGIES = ['smoke', 'full', 'slow'];
 
 /** Case Type (English enum) -> DFX short-code mapping (for DFX rows, the Notes dfx_type key takes precedence). */
@@ -90,6 +93,7 @@ export function inferOpenanScenario(row) {
  * orchestration keys are parsed from the Notes column:
  * language_profile / protocol_primitive / execution_strategy / environment / dfx_type.
  * type derivation: FIT types (Functional/Exception/Protocol Test) -> 'FIT';
+ * `System Test` (cross-component SIT closed loop) -> 'SIT';
  * DFX rows prefer the Notes dfx_type key (uppercased), else the Case Type mapping,
  * else the raw value.
  */
@@ -100,6 +104,7 @@ export function normalizeRow(row) {
   let type = caseType;
   if (DFX_TYPES.includes(dfxKey)) type = dfxKey;
   else if (FIT_TYPES.includes(caseType)) type = 'FIT';
+  else if (SIT_TYPES.includes(caseType)) type = 'SIT';
   else if (DFX_TYPE_MAP[caseType]) type = DFX_TYPE_MAP[caseType];
 
   const caseId = normalizeCaseId(row['Case ID']);
@@ -230,7 +235,7 @@ export function inferEntryType(row) {
 export function shouldIncludeRow(normalized) {
   const type = normalized.type || '';
   if (!type) return true;
-  return type === 'FIT' || DFX_TYPES.includes(type);
+  return type === 'FIT' || type === 'SIT' || DFX_TYPES.includes(type);
 }
 
 export function isValidLanguageProfile(value) {

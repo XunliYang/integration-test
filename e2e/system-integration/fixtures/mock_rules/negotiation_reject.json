@@ -1,0 +1,9 @@
+{
+  "_comment": "S2-002 / S3: the Host Agent's validation of the worker's PROPOSE lists a requested item that is not in its complaint data, so it answers REJECT. Both the zh-CN and en-US prompt labels are listed.",
+  "overrides": [
+    {"match": ["协商阶段：propose"], "status": 200,
+     "body": {"semantic_verdict": true, "negotiation_type": "information", "errors": [], "params": {"items": ["非配置字段"], "relationship": null}}},
+    {"match": ["Negotiation phase: propose"], "status": 200,
+     "body": {"semantic_verdict": true, "negotiation_type": "information", "errors": [], "params": {"items": ["非配置字段"], "relationship": null}}}
+  ]
+}

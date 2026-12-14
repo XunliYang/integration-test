@@ -1,0 +1,351 @@
+﻿Milestone,Case Name,Case ID,Module,Component Deps,Requirement Link,Case Type,Priority,Precondition,Steps,Expected Result,Automatable,Automated Test,Dev Owner,Test Owner,Notes
+26-winter,SDK starts with gRPC endpoint and is enabled,[FIT-observability-sdk-java-signal-export-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P0,"1. observability-sdk 0.1.0-SNAPSHOT is installed in local Maven repository
+2. JDK 17+ is available","1. Create SdkConfig with endpoint, protocol=grpc, serviceName, enabled=true
+2. Call ObservabilitySdk.start(config)
+3. Call sdk.observe()
+4. Call sdk.isEnabled()
+5. Call sdk.flush(5, SECONDS)
+6. Cleanup: call sdk.close()","1. start() returns non-null ObservabilitySdk
+2. observe() returns non-null Observability
+3. isEnabled() returns true
+4. flush() returns true within timeout
+5. close() completes without throwing",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,Trace span created with valid A2A-T task-t attributes,[FIT-observability-sdk-java-signal-export-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P0,"1. observability-sdk is installed and an SdkConfig is created with enabled=true
+2. InMemorySpanExporter is attached to verify span output","1. Call obs.trace(SendMessage, SignalKind.CLIENT, attrs) with operation.name=SendMessage, extension.name=task-t, task.type=fault-diagnosis
+2. Call span.ok() and span.close()
+3. Assert InMemorySpanExporter has 1 span with name=SendMessage, status=OK
+4. Cleanup: call sdk.close()","1. trace() returns non-null ObservationSpan
+2. InMemorySpanExporter contains exactly 1 span
+3. Span name is SendMessage, status is OK
+4. Span attributes include operation.name and extension.name",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:smoke
+26-winter,Metric recorded with valid task-t dimensions,[FIT-observability-sdk-java-signal-export-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P0,"1. observability-sdk is started with enabled=true
+2. InMemoryMetricReader is attached","1. Call obs.metric(task.count, 1, attrs) with task.type=fault-diagnosis
+2. Assert InMemoryMetricReader has 1 metric point with value=1
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains task.count with value=1",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:smoke
+26-winter,Log record created with valid message attributes,[FIT-observability-sdk-java-signal-export-004],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P0,"1. observability-sdk is started with enabled=true
+2. InMemoryLogRecordExporter is attached","1. Call obs.log(message, LogSeverity.INFO, body, attrs) with extension.name=task-t, task.type=fault-diagnosis
+2. Assert InMemoryLogRecordExporter has 1 log with severity=INFO
+3. Cleanup: call sdk.close()","1. log() completes without throwing
+2. InMemoryLogRecordExporter contains 1 log record with severity INFO",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:smoke
+26-winter,Span error records exception and sets ERROR status,[FIT-observability-sdk-java-signal-export-005],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Exception Test,P1,"1. observability-sdk is started with enabled=true
+2. InMemorySpanExporter is attached","1. Call obs.trace(SendMessage, SignalKind.SERVER, attrs) with valid task-t attributes
+2. Call span.error(new RuntimeException(test failure))
+3. Call span.close()
+4. Assert exported span has status=ERROR
+5. Cleanup: call sdk.close()","1. error() completes without throwing
+2. InMemorySpanExporter span status is ERROR",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Metric linked to span context,[FIT-observability-sdk-java-signal-export-006],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is started with enabled=true
+2. InMemoryMetricReader is attached","1. Create a span via obs.trace()
+2. Call obs.metric(task.duration, 150, metricAttrs, span)
+3. Call span.ok() and close()
+4. Assert InMemoryMetricReader has task.duration with value=150
+5. Cleanup: call sdk.close()","1. metric() with span parameter completes without throwing
+2. InMemoryMetricReader contains task.duration with value 150",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Log attached to span context,[FIT-observability-sdk-java-signal-export-007],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is started with enabled=true
+2. InMemoryLogRecordExporter is attached","1. Create a span via obs.trace()
+2. Call obs.log(message, LogSeverity.INFO, body, attrs, span)
+3. Call span.ok() and close()
+4. Assert InMemoryLogRecordExporter has 1 log
+5. Cleanup: call sdk.close()","1. log() with span parameter completes without throwing
+2. InMemoryLogRecordExporter contains 1 log record",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Flush forces immediate export of pending signals,[FIT-observability-sdk-java-signal-export-008],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is started with enabled=true
+2. InMemorySpanExporter is attached","1. Create a trace span and close it
+2. Call sdk.flush(5, SECONDS)
+3. Assert InMemorySpanExporter has the span
+4. Cleanup: call sdk.close()","1. flush() returns true within 5 seconds
+2. InMemorySpanExporter contains the exported span",Yes,,eureka-sss,,design_method:Boundary Value Analysis;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,SendMessage CLIENT span with task-t extension,[FIT-observability-sdk-java-a2at-coverage-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P0,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(SendMessage, SignalKind.CLIENT, attrs) with operation.name, extension.name=task-t, task.type
+2. Call span.ok() and close()
+3. Assert InMemorySpanExporter has 1 span with kind=CLIENT
+4. Cleanup: call sdk.close()","1. trace() returns non-null ObservationSpan
+2. InMemorySpanExporter span kind is CLIENT",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:smoke
+26-winter,SendMessage SERVER span with task-t extension,[FIT-observability-sdk-java-a2at-coverage-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P0,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(SendMessage, SignalKind.SERVER, attrs) with operation.name, extension.name=task-t, task.type
+2. Call span.ok() and close()
+3. Assert InMemorySpanExporter has 1 span with kind=SERVER
+4. Cleanup: call sdk.close()","1. trace() returns non-null ObservationSpan
+2. InMemorySpanExporter span kind is SERVER",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:smoke
+26-winter,SendStreamingMessage with event and end child spans,[FIT-observability-sdk-java-a2at-coverage-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Create parent span SendStreamingMessage SERVER
+2. Create child SendStreamingMessage-event CLIENT
+3. Create child SendStreamingMessage-end CLIENT
+4. Close all spans
+5. Assert InMemorySpanExporter has 3 spans
+6. Cleanup: call sdk.close()","1. All three trace() calls return non-null
+2. InMemorySpanExporter has exactly 3 spans",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Task management operations GetTask ListTasks CancelTask SubscribeToTask,[FIT-observability-sdk-java-a2at-coverage-004],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. For each op in [GetTask, ListTasks, CancelTask, SubscribeToTask]: call obs.trace(op, SignalKind.CLIENT, attrs) with operation.name, extension.name=task-t, task.type
+2. Close each span
+3. Assert InMemorySpanExporter has 4 spans
+4. Cleanup: call sdk.close()","1. Each trace() returns non-null
+2. InMemorySpanExporter has exactly 4 spans",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Negotiation-T extension span and metric,[FIT-observability-sdk-java-a2at-coverage-005],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter and InMemoryMetricReader are attached","1. Call obs.trace(SendMessage, CLIENT, attrs) with extension.name=negotiation-t, negotiation.id, negotiation.round, negotiation.performative
+2. Close span
+3. Call obs.metric(negotiation.count, 1, attrs)
+4. Assert exporter has 1 span and reader has 1 metric
+5. Cleanup: call sdk.close()","1. trace() and metric() complete without throwing
+2. InMemorySpanExporter has 1 span
+3. InMemoryMetricReader has negotiation.count",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Notification-T and Authorization-T extensions,[FIT-observability-sdk-java-a2at-coverage-006],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(SendPushNotification, CLIENT, attrs) with extension.name=notification-t, notification.topic
+2. Close span
+3. Call obs.trace(SendMessage, CLIENT, attrs) with extension.name=authorization-t
+4. Close span
+5. Assert InMemorySpanExporter has 2 spans
+6. Cleanup: call sdk.close()","1. Both trace() calls return non-null
+2. InMemorySpanExporter has exactly 2 spans",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Workflow root span with required attributes,[FIT-observability-sdk-java-workflow-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/workflow.yaml,Functional Test,P0,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(workflow, INTERNAL, attrs) with workflow.id, workflow.type, workflow.status=running
+2. Call span.attributes() to update status to success
+3. Call span.ok() and close()
+4. Assert InMemorySpanExporter has 1 span named workflow
+5. Cleanup: call sdk.close()","1. trace() returns non-null
+2. attributes() completes without throwing
+3. InMemorySpanExporter has 1 span named workflow",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:smoke
+26-winter,Step span as child of workflow span,[FIT-observability-sdk-java-workflow-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/workflow.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Create workflow span
+2. Create step.intake span as child with workflow.step.name, workflow.step.id, workflow.step.status
+3. Close step then workflow
+4. Assert InMemorySpanExporter has 2 spans with parent-child relationship
+5. Cleanup: call sdk.close()","1. Both trace() calls return non-null
+2. InMemorySpanExporter has 2 spans
+3. Step span parentSpanId equals workflow span spanId",Yes,,eureka-sss,,design_method:State Transition;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Workflow and step metrics with required dimensions,[FIT-observability-sdk-java-workflow-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/workflow.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Create workflow span
+2. Call obs.metric(workflow.duration, 5000, attrs, span) with workflow.type and workflow.status
+3. Call obs.metric(workflow.count, 1, attrs, span)
+4. Close span
+5. Assert InMemoryMetricReader has 2 metrics
+6. Cleanup: call sdk.close()","1. Both metric() calls complete without throwing
+2. InMemoryMetricReader has workflow.duration and workflow.count",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Workflow and step logs attached to spans,[FIT-observability-sdk-java-workflow-004],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/workflow.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryLogRecordExporter is attached","1. Create workflow span
+2. Call obs.log(workflow, INFO, body, attrs, span) with workflow.id, workflow.type, workflow.status
+3. Create step span as child
+4. Call obs.log(step, INFO, body, attrs, stepSpan) with workflow.step.name
+5. Close spans
+6. Assert InMemoryLogRecordExporter has 2 logs
+7. Cleanup: call sdk.close()","1. Both log() calls complete without throwing
+2. InMemoryLogRecordExporter has 2 log records",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Substep span with agent name and status,[FIT-observability-sdk-java-agent-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/agent.yaml,Functional Test,P0,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(substep.analyze, INTERNAL, attrs) with gen_ai.agent.name, substep.name, substep.status
+2. Close span
+3. Assert InMemorySpanExporter has 1 span
+4. Cleanup: call sdk.close()","1. trace() returns non-null
+2. InMemorySpanExporter has 1 span named substep.analyze",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:smoke
+26-winter,Token usage input and output metrics,[FIT-observability-sdk-java-agent-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/agent.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(gen_ai.client.inference.usage.input_tokens, 1500, attrs) with operation.name, provider.name, token.modality
+2. Call obs.metric(gen_ai.client.inference.usage.output_tokens, 800, attrs)
+3. Assert InMemoryMetricReader has 2 metrics
+4. Cleanup: call sdk.close()","1. Both metric() calls complete without throwing
+2. InMemoryMetricReader has input_tokens and output_tokens",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Agent lifecycle log and substep log,[FIT-observability-sdk-java-agent-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/agent.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryLogRecordExporter is attached","1. Create substep span
+2. Call obs.log(agent.lcm, INFO, body, attrs, span) with agent.name, agent.state
+3. Update substep.status
+4. Call obs.log(substep, INFO, body, attrs, span)
+5. Close span
+6. Assert InMemoryLogRecordExporter has 2 logs
+7. Cleanup: call sdk.close()","1. Both log() calls complete without throwing
+2. InMemoryLogRecordExporter has 2 log records",Yes,,eureka-sss,,design_method:State Transition;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,OTLP gRPC protocol configuration,[FIT-observability-sdk-java-otlp-config-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P0,"1. observability-sdk is installed","1. Create SdkConfig with endpoint, protocol=grpc, enabled=true
+2. Call ObservabilitySdk.start(config)
+3. Call sdk.isEnabled()
+4. Call sdk.flush(1, SECONDS)
+5. Cleanup: call sdk.close()","1. start() returns non-null
+2. isEnabled() returns true
+3. flush() completes without throwing
+4. close() completes without throwing",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,OTLP HTTP/Protobuf protocol configuration,[FIT-observability-sdk-java-otlp-config-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is installed","1. Create SdkConfig with endpoint, protocol=http/protobuf, enabled=true
+2. Call ObservabilitySdk.start(config)
+3. Call sdk.isEnabled()
+4. Call sdk.flush(1, SECONDS)
+5. Cleanup: call sdk.close()","1. start() returns non-null
+2. isEnabled() returns true
+3. flush() completes without throwing",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,Custom headers in OTLP export configuration,[FIT-observability-sdk-java-otlp-config-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is installed","1. Create SdkConfig with header(X-Custom=value), header(Authorization=Bearer token), enabled=true
+2. Call ObservabilitySdk.start(config)
+3. Call sdk.isEnabled()
+4. Cleanup: call sdk.close()","1. start() returns non-null
+2. isEnabled() returns true
+3. close() completes without throwing",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,Export timeout configuration,[FIT-observability-sdk-java-otlp-config-004],observability-sdk-java,n/a,,Functional Test,P2,"1. observability-sdk is installed","1. Create SdkConfig with exportTimeout=5s, enabled=true
+2. Call ObservabilitySdk.start(config)
+3. Call sdk.flush(1, SECONDS)
+4. Cleanup: call sdk.close()","1. start() returns non-null
+2. flush() completes without throwing
+3. close() completes without throwing",Yes,,eureka-sss,,design_method:Boundary Value Analysis;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,Flush on unreachable endpoint does not throw,[FIT-observability-sdk-java-otlp-config-005],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Exception Test,P1,"1. observability-sdk is installed","1. Create SdkConfig with endpoint=http://127.0.0.1:59999, enabled=true
+2. Call ObservabilitySdk.start(config)
+3. Create a trace span and close it
+4. Call sdk.flush(2, SECONDS)
+5. Assert flush returns false (failure detected)
+6. Cleanup: call sdk.close()","1. start() returns non-null
+2. flush() does not throw
+3. flush() returns false when endpoint is unreachable
+4. close() completes without throwing",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,setEnabled(false) disables signal recording,[FIT-observability-sdk-java-runtime-config-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P0,"1. observability-sdk is started with enabled=true","1. Call sdk.isEnabled() to verify initially enabled
+2. Call sdk.setEnabled(false)
+3. Call sdk.isEnabled() to verify disabled
+4. Call sdk.setEnabled(true) to re-enable
+5. Call sdk.isEnabled() to verify re-enabled
+6. Cleanup: call sdk.close()","1. Initial isEnabled() returns true
+2. After setEnabled(false), isEnabled() returns false
+3. After setEnabled(true), isEnabled() returns true",Yes,,eureka-sss,,design_method:State Transition;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:smoke
+26-winter,updateExporters hot-swaps to new endpoint,[FIT-observability-sdk-java-runtime-config-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is started with gRPC endpoint config1","1. Create SdkConfig config2 with HTTP/protobuf endpoint and different serviceName
+2. Call sdk.updateExporters(config2)
+3. Call result.join(2, SECONDS)
+4. Call sdk.flush(1, SECONDS)
+5. Cleanup: call sdk.close()","1. updateExporters() returns non-null CompletableResultCode
+2. join() completes without throwing
+3. flush() completes without throwing",Yes,,eureka-sss,,design_method:State Transition;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,Unknown signal name does not throw exception,[FIT-observability-sdk-java-validation-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/blob/main/src/main/java/net/openan/observability/internal/AttributesConverter.java,Exception Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(UnknownOperation, CLIENT, attrs) with extension.name=task-t
+2. Close span
+3. Assert InMemorySpanExporter has 0 spans (signal rejected)
+4. Cleanup: call sdk.close()","1. trace() does not throw
+2. InMemorySpanExporter has 0 spans (unknown signal rejected)",Yes,,eureka-sss,,design_method:Error Guessing;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Credential values in URL attributes are redacted,[FIT-observability-sdk-java-validation-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/blob/main/src/main/java/net/openan/observability/internal/AttributesConverter.java,Functional Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(SendPushNotification, CLIENT, attrs) with push.notification.url=https://user:pass@host/path
+2. Close span
+3. Assert InMemorySpanExporter has 1 span
+4. Assert push.notification.url attribute value does not contain user:pass
+5. Cleanup: call sdk.close()","1. trace() does not throw
+2. InMemorySpanExporter has 1 span
+3. URL attribute value does not contain raw credentials",Yes,,eureka-sss,,design_method:Error Guessing;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Task-T without task.type is rejected silently,[FIT-observability-sdk-java-validation-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/blob/main/src/main/java/net/openan/observability/internal/AttributesConverter.java,Exception Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(SendMessage, CLIENT, attrs) with extension.name=task-t but WITHOUT task.type
+2. Close span
+3. Assert InMemorySpanExporter has 0 spans (rejected)
+4. Cleanup: call sdk.close()","1. trace() does not throw
+2. InMemorySpanExporter has 0 spans (missing required attribute)",Yes,,eureka-sss,,design_method:Error Guessing;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,W3C traceparent inject into carrier,[FIT-observability-sdk-java-propagation-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/blob/main/src/main/java/net/openan/observability/TraceContextPropagation.java,Functional Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Create span and call span.makeCurrent()
+2. Call TraceContextPropagation.inject(carrier, setter)
+3. Assert carrier contains traceparent key
+4. Close span
+5. Cleanup: call sdk.close()","1. makeCurrent() returns non-null Scope
+2. Carrier contains traceparent key after injection",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,W3C traceparent extract and create child span,[FIT-observability-sdk-java-propagation-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/blob/main/src/main/java/net/openan/observability/TraceContextPropagation.java,Functional Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached
+3. A carrier with traceparent has been injected","1. Call TraceContextPropagation.extractToCurrent(carrier, getter)
+2. Within scope, create child span
+3. Close child and scope
+4. Assert InMemorySpanExporter has 2 spans with parent-child relationship
+5. Cleanup: call sdk.close()","1. extractToCurrent() returns non-null Scope
+2. InMemorySpanExporter has 2 spans
+3. Child span parentSpanId equals parent spanId",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,Log4j2 bridge appender is loadable,[FIT-observability-sdk-java-log4j2-001],observability-sdk-java,n/a,,Functional Test,P2,"1. observability-sdk-log4j2 module is installed
+2. observability-sdk is started","1. Load class net.openan.observability.log4j2.OpenanObservabilityLog4j2Appender via Class.forName
+2. Verify create method exists via reflection
+3. Cleanup: call sdk.close()","1. Class.forName succeeds
+2. getDeclaredMethod returns non-null Method for create",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,General logRecord API creates log without schema,[FIT-observability-sdk-java-log4j2-002],observability-sdk-java,n/a,,Functional Test,P2,"1. observability-sdk is started
+2. InMemoryLogRecordExporter is attached","1. Call obs.logRecord(LogSeverity.WARN, body, attrs)
+2. Call obs.logRecord(eventName, LogSeverity.ERROR, body, attrs, Instant.now(), exception, null)
+3. Assert InMemoryLogRecordExporter has 2 logs
+4. Cleanup: call sdk.close()","1. Both logRecord() calls complete without throwing
+2. InMemoryLogRecordExporter has 2 log records",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,Record gen_ai.client.operation.duration metric,[FIT-observability-sdk-java-metric-coverage-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(001, 0.15, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record gen_ai.agent.a2a.streaming.duration metric,[FIT-observability-sdk-java-metric-coverage-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(002, 2.5, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record negotiation.rounds metric,[FIT-observability-sdk-java-metric-coverage-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(003, 3, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record notification.count metric,[FIT-observability-sdk-java-metric-coverage-004],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(004, 1, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record authorization.preauthorize.count metric,[FIT-observability-sdk-java-metric-coverage-005],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(005, 1, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record authorization.preauthorize.duration metric,[FIT-observability-sdk-java-metric-coverage-006],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(006, 50, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record authorization.execute.count metric,[FIT-observability-sdk-java-metric-coverage-007],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(007, 1, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record substep.duration metric,[FIT-observability-sdk-java-metric-coverage-008],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(008, 200, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record substep.count metric,[FIT-observability-sdk-java-metric-coverage-009],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(009, 1, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record step.duration metric,[FIT-observability-sdk-java-metric-coverage-010],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(010, 1000, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Record step.count metric,[FIT-observability-sdk-java-metric-coverage-011],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryMetricReader is attached","1. Call obs.metric(011, 1, validDims)
+2. Assert InMemoryMetricReader has 1 metric
+3. Cleanup: call sdk.close()","1. metric() completes without throwing
+2. InMemoryMetricReader contains the metric",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,SubscribeToTask-event and -end child spans,[FIT-observability-sdk-java-trace-coverage-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Create SubscribeToTask parent span
+2. Create SubscribeToTask-event child
+3. Create SubscribeToTask-end child
+4. Close all
+5. Assert InMemorySpanExporter has 3 spans
+6. Cleanup: call sdk.close()","1. All trace() calls return non-null
+2. InMemorySpanExporter has 3 spans",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,Push notification config CRUD operations,[FIT-observability-sdk-java-trace-coverage-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. For each op in [CreateTaskPushNotificationConfig, GetTaskPushNotificationConfig, ListTaskPushNotificationConfigs, DeleteTaskPushNotificationConfig]: call obs.trace(op, CLIENT, attrs)
+2. Close each span
+3. Assert InMemorySpanExporter has 4 spans
+4. Cleanup: call sdk.close()","1. All trace() calls return non-null
+2. InMemorySpanExporter has 4 spans",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,GetExtendedAgentCard (client-only),[FIT-observability-sdk-java-trace-coverage-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java/tree/main/src/main/resources/observability/en/a2at.yaml,Protocol Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Call obs.trace(GetExtendedAgentCard, CLIENT, attrs) with operation.name
+2. Close span
+3. Assert InMemorySpanExporter has 1 span
+4. Cleanup: call sdk.close()","1. trace() returns non-null
+2. InMemorySpanExporter has 1 span",Yes,,eureka-sss,,design_method:Equivalence Partitioning;language_profile:java;protocol_primitive:Task-T;environment:offline;execution_strategy:full
+26-winter,log with Context parameter overload,[FIT-observability-sdk-java-api-coverage-001],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is started
+2. InMemoryLogRecordExporter is attached","1. Create span and makeCurrent
+2. Call obs.log(message, INFO, body, attrs, Context.current())
+3. Close span
+4. Assert InMemoryLogRecordExporter has 1 log
+5. Cleanup: call sdk.close()","1. log() with Context completes without throwing
+2. InMemoryLogRecordExporter has 1 log record",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,ObservationSpan.error() no-arg overload,[FIT-observability-sdk-java-api-coverage-002],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Create span with valid task-t attributes
+2. Call span.error() (no-arg)
+3. Close span
+4. Assert InMemorySpanExporter has 1 span with status=ERROR
+5. Cleanup: call sdk.close()","1. error() completes without throwing
+2. InMemorySpanExporter span status is ERROR",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,ObservationSpan.end() method,[FIT-observability-sdk-java-api-coverage-003],observability-sdk-java,n/a,https://github.com/project-openan/observability-sdk-java,Functional Test,P1,"1. observability-sdk is started
+2. InMemorySpanExporter is attached","1. Create span
+2. Call span.ok()
+3. Call span.end()
+4. Assert InMemorySpanExporter has 1 span
+5. Cleanup: call sdk.close()","1. end() completes without throwing
+2. InMemorySpanExporter has 1 span",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full
+26-winter,Log4j2 create method verified via reflection,[FIT-observability-sdk-java-log4j2-003],observability-sdk-java,n/a,,Functional Test,P2,"1. observability-sdk-log4j2 module is installed","1. Load OpenanObservabilityLog4j2Appender class
+2. Verify create(String, Observability, String, String) method exists via getDeclaredMethod
+3. Assert method is non-null","1. Class.forName succeeds
+2. getDeclaredMethod returns non-null Method",Yes,,eureka-sss,,design_method:Scenario Method;language_profile:java;protocol_primitive:none;environment:offline;execution_strategy:full

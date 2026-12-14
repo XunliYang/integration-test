@@ -1,0 +1,16 @@
+{
+  "name": "SIT single-city diagnosis (City1, negotiates)",
+  "description": "One Task-T step on SPN Domain Agent City1: the Host Agent blanks the 任务对象 slot for this step name, so the worker proposes and the host answers.",
+  "steps": [
+    {
+      "name": "diagnosis_city1",
+      "type": "AllSuccess",
+      "subtasks": [
+        {"description": "SPN专线故障诊断", "agent": "SPN Domain Agent City1", "skill": "SPN-private-line-service-complain-diagnosis", "status": "pending"}
+      ],
+      "next": [{"step": "end", "condition": ""}],
+      "layer": 0,
+      "context_from": null
+    }
+  ]
+}

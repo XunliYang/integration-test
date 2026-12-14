@@ -1,0 +1,9 @@
+{
+  "_comment": "S2-004: the worker's validation of the Host Agent's ACCEPT resolves no requested field, so the worker fails the task (Negotiation did not resolve required field).",
+  "overrides": [
+    {"match": ["协商阶段：accept"], "status": 200,
+     "body": {"semantic_verdict": true, "negotiation_type": "information", "errors": [], "params": {"items": []}}},
+    {"match": ["Negotiation phase: accept"], "status": 200,
+     "body": {"semantic_verdict": true, "negotiation_type": "information", "errors": [], "params": {"items": []}}}
+  ]
+}

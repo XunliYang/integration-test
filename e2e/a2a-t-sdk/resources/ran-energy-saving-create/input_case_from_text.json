@@ -1,0 +1,72 @@
+[
+  {
+    "id": "FIT-a2a-t-sdk-from-text-001",
+    "case_name": "Legal text renders template and fills params",
+    "priority": "P0",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "01-正常-合法文本",
+    "caseDesc": "合法文本渲染出完整任务模板，并完成参数填充",
+    "caseCategory": "正常",
+    "mock": {"slot_result": "DEFAULT_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt_from_text",
+        "args": {
+          "text": "Implement energy-saving in A2ATestRegion region, the time range is from 00:00 to 22:00.",
+          "template_uri": "Task-T/network-layer/ran-energy-saving/v1"
+        }
+      },
+      {
+        "api": "validate_task_prompt_and_data_filling",
+        "args": {
+          "schema": {"area": "the coverage area"},
+          "template_uri": "Task-T/network-layer/ran-energy-saving/v1",
+          "prompt": {"$fromStep": 1, "$field": "prompt_text"}
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "success",
+        "template_uri": "Task-T/network-layer/ran-energy-saving/v1",
+        "headings": [
+          "## Operation Type",
+          "## Task Type",
+          "## Task Description",
+          "## Task Object",
+          "## Task Target",
+          "## Task Context"
+        ]
+      },
+      {
+        "result": "success",
+        "data": {"area": "A2ATestRegion"}
+      }
+    ]
+  },
+  {
+    "id": "FIT-a2a-t-sdk-from-text-002",
+    "case_name": "Invalid RAT is rejected with stable error code",
+    "priority": "P0",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "02-异常-非法制式",
+    "caseDesc": "非法制式 3G 触发 slot.constraint_violated 稳定错误码",
+    "caseCategory": "异常",
+    "mock": {"slot_result": "INVALID_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt_from_text",
+        "args": {
+          "text": "Implement energy-saving in A2ATestRegion region for 3G.",
+          "template_uri": "Task-T/network-layer/ran-energy-saving/v1"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "error",
+        "error_code": "slot.constraint_violated"
+      }
+    ]
+  }
+]

@@ -1,0 +1,47 @@
+{
+  "name": "SIT broadband complaint branch",
+  "description": "One diagnosis step with one subtask per worker (all run in parallel), an aggregation step, then two conditional edges: autonomous closure or expert handoff. The worker list and the route markers are filled by utils/psops.py.",
+  "steps": [
+    {
+      "name": "diagnosis_city2",
+      "type": "AllSuccess",
+      "subtasks": [],
+      "next": [{"step": "merge_analysis", "condition": ""}],
+      "layer": 0,
+      "context_from": null
+    },
+    {
+      "name": "merge_analysis",
+      "type": "SelfLoop",
+      "subtasks": [
+        {"description": "汇总各域诊断结论", "agent": "Host Agent", "skill": "result-aggregation", "status": "pending"}
+      ],
+      "next": [
+        {"step": "autonomous_closure", "condition": "CLOSURE_ROUTE"},
+        {"step": "expert_handoff", "condition": "HANDOFF_ROUTE"}
+      ],
+      "layer": 1,
+      "context_from": ["diagnosis_city2"]
+    },
+    {
+      "name": "autonomous_closure",
+      "type": "SelfLoop",
+      "subtasks": [
+        {"description": "自主闭环：向客户反馈诊断结论与处理建议", "agent": "Host Agent", "skill": "result-aggregation", "status": "pending"}
+      ],
+      "next": [{"step": "end", "condition": ""}],
+      "layer": 2,
+      "context_from": ["*"]
+    },
+    {
+      "name": "expert_handoff",
+      "type": "SelfLoop",
+      "subtasks": [
+        {"description": "升级至NOC专家：携带全部诊断上下文", "agent": "Host Agent", "skill": "result-aggregation", "status": "pending"}
+      ],
+      "next": [{"step": "end", "condition": ""}],
+      "layer": 2,
+      "context_from": ["*"]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "energy-saving-stub",
+  "name": "无线节能打桩 Agent",
+  "organization": "OpenAN-Stub",
+  "description": "SIT S5 override of openan-demo/mockagent/agents/energy-saving-stub/agent.json: the instance's A2A-T SDK is pointed at the Mock LLM so that its real validation and negotiation code decides the outcome (without this the instance falls back to its stub on any LLM failure and never proposes).",
+  "layer": "network",
+  "networkDomain": "ran",
+  "port": 9007,
+  "workDir": "data/mock_agents/energy-saving-stub",
+  "autoStart": false,
+  "llm": {
+    "enabled": true,
+    "provider": "openai",
+    "baseUrl": "http://127.0.0.1:9100/v1",
+    "model": "mock",
+    "apiKeyEnv": "MOCK_AGENT_LLM_API_KEY",
+    "maxAttempts": 1,
+    "language": "zh-CN"
+  },
+  "stubVariants": [
+    {
+      "templateUri": "Task-T/network-layer/ran-energy-saving/v1",
+      "variantJson": {
+        "energyManagement.EnergySaving": {
+          "cellId": "CELL-STUB-{{caseId}}",
+          "action": "deep_sleep",
+          "expectedSaving": "12%",
+          "duration": "02:00-04:00"
+        }
+      }
+    },
+    {
+      "templateUri": "Task-T/network-layer/ran-energy-saving/v1",
+      "variantJson": {
+        "energyManagement.EnergySaving": {
+          "cellId": "CELL-STUB-{{caseId}}-B",
+          "action": "symbol_shutdown",
+          "expectedSaving": "7%",
+          "duration": "23:00-05:00"
+        }
+      }
+    }
+  ],
+  "datasetTemplates": [
+    "Task-T/network-layer/ran-energy-saving/v1"
+  ],
+  "cardName": "mockagent_energy-saving-stub"
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "FIT-a2a-t-sdk-ipran-001",
+    "case_name": "IPRAN service assurance renders template and fills params",
+    "priority": "P1",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "07-业务场景-IPRAN业务保障",
+    "caseDesc": "IPRAN 业务保障场景：from_text 渲染 + 参数填充",
+    "caseCategory": "正常",
+    "mock": {"slot_result": "IPRAN_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt_from_text",
+        "args": {
+          "text": "Assure the affected services reported by incident 1673735459373056: service s1-l3vnp, ToB, high priority, L3VPN, UNI device NE1, interface Ge1/0/1, Customer 1.",
+          "template_uri": "Task-T/network-layer/ipran-service-assurance/v1"
+        }
+      },
+      {
+        "api": "validate_task_prompt_and_data_filling",
+        "args": {
+          "schema": {"area": "the coverage area"},
+          "template_uri": "Task-T/network-layer/ipran-service-assurance/v1",
+          "prompt": {"$fromStep": 1, "$field": "prompt_text"}
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "success",
+        "template_uri": "Task-T/network-layer/ipran-service-assurance/v1",
+        "headings": ["## Task Type", "## Task Description", "## Task Object", "## Task Context"]
+      },
+      {
+        "result": "success",
+        "data": {"area": "A2ATestRegion"}
+      }
+    ]
+  }
+]

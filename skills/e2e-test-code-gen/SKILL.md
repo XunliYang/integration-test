@@ -43,7 +43,9 @@ See [references/reviewed-csv-sample.csv](references/reviewed-csv-sample.csv) for
 
 **STOP**: when the CSV header does not match the 16 English columns above (compare verbatim after stripping the BOM), prompt the user to fix it through test-cases-reviewer first; never generate out of thin air.
 
-**Skip rules**: rows whose Case Type is not in `Functional Test`/`Exception Test`/`Protocol Test` and whose Notes lack a valid `dfx_type` key are skipped and listed in the report; rows with an empty Case ID are skipped.
+**Skip rules**: rows whose Case Type is not in `Functional Test`/`Exception Test`/`Protocol Test`/`System Test` and whose Notes lack a valid `dfx_type` key are skipped and listed in the report; rows with an empty Case ID are skipped.
+
+**System Test rows (cross-component SIT closed loops)**: the Case ID is `SIT-<scenario>-<number>` and Module is `system-integration`, so the code lands in one package `e2e/system-integration/` with **one test file per scenario slug** (`test_<scenario>.py`, mapping every row whose Case ID slug matches) and a single shared `utils/` package; the orchestration README is `e2e/system-integration/README.md`. Assertions land on the cross-component outputs the steps name - HTTP envelopes, SSE frame `type` sequences and `data` fields, A2A task states and artifacts, execution records, registry cards - never on free text a model generated; when the case's Notes carry `llm:real`, the test is a non-gating variant (`execution=slow`) that asserts structure only.
 
 ## Orchestration gate (README first)
 

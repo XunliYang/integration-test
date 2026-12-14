@@ -1,0 +1,27 @@
+[
+  {
+    "id": "FIT-a2a-t-sdk-scenario-001",
+    "case_name": "Scenario recognition renders successfully",
+    "priority": "P1",
+    "requirementLink": "https://github.com/project-openan/a2a-t-sdk-python/issues/1",
+    "caseDimension": "04-正常-场景识别式",
+    "caseDesc": "场景识别式渲染：自动识别 ran-energy-saving 并渲染",
+    "caseCategory": "正常",
+    "mock": {"slot_result": "DEFAULT_SLOT_RESULT"},
+    "input": [
+      {
+        "api": "generate_task_prompt",
+        "args": {
+          "user_input": "Add energy-saving in A2ATestRegion region."
+        }
+      }
+    ],
+    "expected": [
+      {
+        "result": "success",
+        "check_success": true,
+        "headings": ["## Operation Type"]
+      }
+    ]
+  }
+]
