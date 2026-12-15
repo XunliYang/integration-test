@@ -81,7 +81,8 @@ def _query_and_check(stub, platform: str, token: str, key: str, model: str, mome
 @getattr(pytest.mark, "26-winter")
 @pytest.mark.P1
 @pytest.mark.skip(reason="the online installer keeps the chat settings in the models ConfigMaps and the runtime Secrets "
-                         "created by its wizard and does not update them on a later run")
+                         "created by its wizard and does not update them on a later run "
+                         "(https://github.com/project-openan/openan-installation/issues/75)")
 def test_in_place_redeploy_with_changed_llm_settings_applies_them(require_profile, cleanup, request):
     require_profile("cluster-ops")
     require_stub_host()
@@ -109,7 +110,8 @@ def test_in_place_redeploy_with_changed_llm_settings_applies_them(require_profil
 @getattr(pytest.mark, "26-winter")
 @pytest.mark.P1
 @pytest.mark.skip(reason="the online installer keeps the chat settings in the models ConfigMaps and the runtime Secrets "
-                         "created by its wizard and does not update them on a later run")
+                         "created by its wizard and does not update them on a later run "
+                         "(https://github.com/project-openan/openan-installation/issues/75)")
 def test_in_place_redeploy_with_rotated_llm_key_applies_the_new_key(require_profile, cleanup, request):
     require_profile("cluster-ops")
     require_stub_host()
