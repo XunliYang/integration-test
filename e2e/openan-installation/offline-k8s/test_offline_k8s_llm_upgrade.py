@@ -67,13 +67,13 @@ def _query_and_check(stub, platform: str, token: str, key: str, model: str, mome
 @getattr(pytest.mark, "FIT-openan-installation-offline-k8s-003")
 @getattr(pytest.mark, "26-winter")
 @pytest.mark.P1
-def test_offline_installer_rerun_with_changed_llm_settings_applies_them(require_profile, cleanup):
+def test_offline_installer_rerun_with_changed_llm_settings_applies_them(require_profile, cleanup, request):
     require_profile("offline-node")
     require_stub_host()
     cfg = install_config()
     bundle = offline_k8s_bundle(cfg)
     cleanup.add("offline k8s uninstall", uninstall_offline_k8s, bundle, cfg)
-    stub = start_stub(cleanup, [KEY_BEFORE])
+    stub = start_stub(cleanup, [KEY_BEFORE], request)
     directory = scratch_dir("offline-k8s-003")
     config = _config_with(bundle, cfg, directory, MODEL_BEFORE, KEY_BEFORE, stub)
     install = install_offline_k8s(bundle, cfg, config=config, evidence_stem="offline-k8s-003-first")
@@ -104,13 +104,13 @@ def test_offline_installer_rerun_with_changed_llm_settings_applies_them(require_
 @getattr(pytest.mark, "FIT-openan-installation-offline-k8s-004")
 @getattr(pytest.mark, "26-winter")
 @pytest.mark.P2
-def test_offline_installer_rerun_keeps_the_llm_key_when_its_secret_is_not_deleted(require_profile, cleanup):
+def test_offline_installer_rerun_keeps_the_llm_key_when_its_secret_is_not_deleted(require_profile, cleanup, request):
     require_profile("offline-node")
     require_stub_host()
     cfg = install_config()
     bundle = offline_k8s_bundle(cfg)
     cleanup.add("offline k8s uninstall", uninstall_offline_k8s, bundle, cfg)
-    stub = start_stub(cleanup, [KEY_BEFORE, KEY_AFTER])
+    stub = start_stub(cleanup, [KEY_BEFORE, KEY_AFTER], request)
     directory = scratch_dir("offline-k8s-004")
     config = _config_with(bundle, cfg, directory, MODEL_BEFORE, KEY_BEFORE, stub)
     install = install_offline_k8s(bundle, cfg, config=config, evidence_stem="offline-k8s-004-first")

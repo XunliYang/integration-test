@@ -42,7 +42,7 @@ LLM_SECRETS = {"registry": ("registry-center-secret", "llm-chat-api-key"),
 
 def _deploy_against_stub(cfg, cleanup, stem: str):
     """Configure and deploy the online stack with both centres on the stub (KEY_BEFORE, MODEL_BEFORE)."""
-    stub = start_stub(cleanup, [KEY_BEFORE])
+    stub = start_stub(cleanup, [KEY_BEFORE], request)
     cfg = dataclasses.replace(cfg, llm_model=MODEL_BEFORE, llm_api_url=stub.chat_url(), llm_api_key=KEY_BEFORE)
     configure = configure_online_helm(cfg, evidence_stem=f"{stem}-configure")
     assert configure.exit_code == 0, configure.output
@@ -78,7 +78,7 @@ def _query_and_check(stub, platform: str, token: str, key: str, model: str, mome
 @getattr(pytest.mark, "FIT-openan-installation-helm-values-002")
 @getattr(pytest.mark, "26-winter")
 @pytest.mark.P1
-def test_in_place_redeploy_with_changed_llm_settings_applies_them(require_profile, cleanup):
+def test_in_place_redeploy_with_changed_llm_settings_applies_them(require_profile, cleanup, request):
     require_profile("cluster-ops")
     require_stub_host()
     cfg = install_config()
@@ -104,7 +104,7 @@ def test_in_place_redeploy_with_changed_llm_settings_applies_them(require_profil
 @getattr(pytest.mark, "FIT-openan-installation-helm-values-003")
 @getattr(pytest.mark, "26-winter")
 @pytest.mark.P1
-def test_in_place_redeploy_with_rotated_llm_key_applies_the_new_key(require_profile, cleanup):
+def test_in_place_redeploy_with_rotated_llm_key_applies_the_new_key(require_profile, cleanup, request):
     require_profile("cluster-ops")
     require_stub_host()
     cfg = install_config()

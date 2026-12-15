@@ -38,10 +38,17 @@ def scratch_dir(name: str) -> Path:
     return path
 
 
-def start_stub(cleanup, accept: list[str]) -> LlmStub:
+def start_stub(cleanup, accept: list[str], request=None) -> LlmStub:
+    """Start the LLM stub.
+
+    The stub process is stopped when the case ends, whether it passed or failed: the cleanup plan runs only
+    for a failed case, so the stop is also registered as a finalizer of the case when ``request`` is given.
+    """
     stub = LlmStub()
     stub.start()
     cleanup.add("stop LLM stub", stub.stop)
+    if request is not None:
+        request.addfinalizer(stub.stop)
     stub.accept(*accept, clear=True)
     return stub
 

@@ -81,11 +81,11 @@ def _query_and_check(stub, key: str, model: str, moment: str) -> None:
 @getattr(pytest.mark, "FIT-openan-installation-llm-config-003")
 @getattr(pytest.mark, "26-winter")
 @pytest.mark.P1
-def test_rerunning_configure_llm_applies_the_new_settings(require_profile, cleanup):
+def test_rerunning_configure_llm_applies_the_new_settings(require_profile, cleanup, request):
     require_profile("online-vm")
     cfg = install_config()
     cleanup.add("binary uninstall", uninstall_binary, cfg)
-    stub = start_stub(cleanup, [KEY_BEFORE, KEY_AFTER])
+    stub = start_stub(cleanup, [KEY_BEFORE, KEY_AFTER], request)
     url = stub.chat_url("127.0.0.1")
     install = install_binary(cfg, evidence_stem="llm-config-003-install")
     assert install.exit_code == 0, install.output
