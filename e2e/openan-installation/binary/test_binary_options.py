@@ -7,6 +7,8 @@ from utils.binary_install import (
     SAMPLE_AGENTS_PORTS,
     UNINSTALL_PORTS,
     install_binary,
+    keep_sample_server_state,
+    llm_answers,
     uninstall_binary,
     wait_registry_up,
 )
@@ -32,11 +34,13 @@ def test_sample_flag_starts_agents_example_server(require_profile, cleanup):
     require_profile("online-vm")
     cfg = install_config()
     cleanup.add("binary uninstall", uninstall_binary, cfg)
-    install = install_binary(cfg, "--sample", evidence_stem="binary-sample-001")
+    install = install_binary(cfg, "--sample", answers=llm_answers(cfg, start_sample=True, both_projects=True),
+                             evidence_stem="binary-sample-001")
+    keep_sample_server_state("binary-sample-001", install.output)
     assert install.exit_code == 0, install.output
     assert "agents examples server:" in install.output, install.output[-1500:]
     assert wait_until(lambda: all(port_listening(port) for port in SAMPLE_AGENTS_PORTS), timeout=120), (
-        "the sample agents server did not open its ports (8899-8907, 26335, 26336)"
+        "the sample agents server did not open its ports (8904, 26335, 26336)"
     )
     nginx_conf = pathlib.Path("/etc/nginx/conf.d/openan.conf").read_text(encoding="utf-8")
     assert "8080" not in nginx_conf, "nginx exposes the sample agents server on 8080"

@@ -70,7 +70,10 @@ def test_user_provided_certificate_secrets_are_honored(require_profile, require_
         f"ca.crt={certs / 'ca' / 'ca.cer'}",
     ])
     uids_before = {name: secret_uid(name) for name in CUSTOM_SECRETS.values()}
-    config = write_offline_config(bundle, cfg, EVIDENCE_DIR / "offline-config" / "security-003", **CUSTOM_SECRETS)
+    # HTTPS is switched on explicitly: the copy is derived from the host config,
+    # whose HTTPS setting changes with whichever case ran last.
+    config = write_offline_config(bundle, cfg, EVIDENCE_DIR / "offline-config" / "security-003",
+                                  HTTPS_ENABLED="true", **CUSTOM_SECRETS)
     install = install_offline_k8s(bundle, cfg, config=config, evidence_stem="security-003")
     assert install.exit_code == 0, install.output
     assert volume_secret("registry-center", "tls-certs") == "e2e-rc-tls"

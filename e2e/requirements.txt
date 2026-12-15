@@ -1,0 +1,4 @@
+pytest
+pexpect
+requests
+psycopg2-binary

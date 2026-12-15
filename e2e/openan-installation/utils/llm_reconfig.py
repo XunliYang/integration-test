@@ -10,7 +10,7 @@ import base64
 import json
 from pathlib import Path
 
-from utils.llm_stub import STUB_HOST, LlmStub
+from utils.llm_stub import LlmStub, stub_host
 from utils.shell import EVIDENCE_DIR, curl_request, kubectl
 
 KEY_BEFORE = "sk-e2e-llm-before-7f3a"
@@ -28,7 +28,7 @@ def require_stub_host() -> None:
     """The cluster lines reach the stub over OPENAN_INSTALL_LLM_STUB_HOST; without it those cases skip."""
     import pytest
 
-    if not STUB_HOST:
+    if not stub_host():
         pytest.skip("OPENAN_INSTALL_LLM_STUB_HOST is not set (the address the Pods use to reach this host)")
 
 
@@ -38,20 +38,37 @@ def scratch_dir(name: str) -> Path:
     return path
 
 
-def start_stub(cleanup, accept: list[str]) -> LlmStub:
+def start_stub(cleanup, accept: list[str], request=None) -> LlmStub:
+    """Start the LLM stub.
+
+    The stub process is stopped when the case ends, whether it passed or failed: the cleanup plan runs only
+    for a failed case, so the stop is also registered as a finalizer of the case when ``request`` is given.
+    """
     stub = LlmStub()
     stub.start()
     cleanup.add("stop LLM stub", stub.stop)
+    if request is not None:
+        request.addfinalizer(stub.stop)
     stub.accept(*accept, clear=True)
     return stub
 
 
 def semantic_query(base: str, token: str | None = None) -> tuple[str, str]:
-    """Ask registry-center for a semantic query; the request makes the service call its chat model."""
+    """Ask registry-center for a semantic query; the request makes the service call its chat model.
+
+    registry-center answers 401 to a request without its static Bearer token,
+    so the token of the binary installation is sent when the caller gives none.
+    """
     headers = ["Content-Type: application/json"]
+    if not token:
+        from utils.binary_install import registry_token
+
+        token = registry_token()
     if token:
         headers.append(f"Authorization: Bearer {token}")
-    return curl_request("POST", f"{base.rstrip('/')}{SEMANTIC_QUERY}", data=json.dumps(TASK), headers=headers, timeout=120)
+    body, status = curl_request("POST", f"{base.rstrip('/')}{SEMANTIC_QUERY}", data=json.dumps(TASK), headers=headers, timeout=120)
+    # curl_request returns the body first; the cases read the status first.
+    return status, body
 
 
 def pod_uids(fragments=LLM_PODS) -> dict[str, str]:

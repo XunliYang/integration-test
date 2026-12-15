@@ -18,6 +18,13 @@ _NAMED_SECRET = re.compile(
     r"([^\s\"',;&}]{4,})",
     re.IGNORECASE,
 )
+# A service may log a credential only as its first and last characters
+# ("abcd...wxyz"); the abbreviation is still credential material.
+_ABBREVIATED_SECRET = re.compile(
+    r"(\b[A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Za-z0-9_]*\s*[\"']?\s*[:=]\s*[\"']?)"
+    r"([A-Za-z0-9]{4})\.{3}([A-Za-z0-9]{4})",
+    re.IGNORECASE,
+)
 
 SCENE_COMMANDS = (
     ("ports", ["ss", "-ltnp"]),
@@ -43,6 +50,7 @@ def redact(text: str) -> str:
         if len(value) >= 4:
             text = text.replace(value, "***")
     text = _BEARER.sub(r"\1 ***", text)
+    text = _ABBREVIATED_SECRET.sub(r"\1***", text)
     return _NAMED_SECRET.sub(r"\1***", text)
 
 
@@ -182,8 +190,9 @@ def curl_request(
     return body.strip("\n"), status.strip()
 
 
-def http_status(url: str, timeout: int = 30) -> str:
-    _, status = curl_request("GET", url, timeout=timeout)
+def http_status(url: str, timeout: int = 30, headers: dict[str, str] | None = None) -> str:
+    header_list = [f"{name}: {value}" for name, value in (headers or {}).items()]
+    _, status = curl_request("GET", url, timeout=timeout, headers=header_list)
     return status
 
 

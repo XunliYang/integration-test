@@ -1,16 +1,32 @@
 import os
+from pathlib import Path
 
 import pytest
 
 from utils.binary_install import install_binary, run_binary_script, uninstall_binary
 from utils.env import install_config
-from utils.shell import redact, run
+from utils.shell import CommandResult, redact, run
 
 pytestmark = [
     getattr(pytest.mark, "openan-installation"),
     pytest.mark.online,
     pytest.mark.full,
 ]
+
+
+def _models_file(cfg) -> "Path":
+    # The installer records the chat model and URL in models.yaml and keeps the
+    # API key in the private runtime env, never in models.yaml.
+    return cfg.binary_dir / "registry-center" / "etc" / "config" / "models.yaml"
+
+
+def _configure_llm(cfg) -> CommandResult:
+    return run(
+        ["./configure_llm.sh", "--reg", "--model", cfg.llm_model, "--url", cfg.llm_api_url],
+        cwd=cfg.binary_dir,
+        timeout=180,
+        env={**os.environ, "LLM_API_KEY": cfg.llm_api_key},
+    )
 
 
 @getattr(pytest.mark, "FIT-openan-installation-llm-config-001")
@@ -25,20 +41,16 @@ def test_valid_llm_config_written_after_validation(require_profile, cleanup):
     cleanup.add("binary uninstall", uninstall_binary, cfg)
     install = install_binary(cfg, "--reg")
     assert install.exit_code == 0, install.output
-    llm_config = cfg.binary_dir / "registry-center" / "common" / "config" / "llm_config.json"
+    llm_config = _models_file(cfg)
     backup = llm_config.read_text() if llm_config.is_file() else None
-    configure = run(
-        ["./configure_llm.sh", "--reg", "--model", cfg.llm_model, "--url", cfg.llm_api_url],
-        cwd=cfg.binary_dir,
-        timeout=180,
-        env={**os.environ, "LLM_API_KEY": cfg.llm_api_key},
-    )
+    configure = _configure_llm(cfg)
     assert configure.exit_code == 0, configure.output
     assert "LLM configuration complete" in configure.output, configure.output
-    assert llm_config.is_file(), f"llm_config.json not found at {llm_config}"
+    assert llm_config.is_file(), f"models.yaml not found at {llm_config}"
     content = llm_config.read_text()
     assert cfg.llm_model in content, redact(content)
     assert cfg.llm_api_url in content, redact(content)
+    assert cfg.llm_api_key not in content, "the LLM API key must not be written to models.yaml"
     if backup is not None:
         llm_config.write_text(backup)
     uninstall = uninstall_binary(cfg)
@@ -55,7 +67,7 @@ def test_invalid_llm_endpoint_fails_validation_with_retry_prompt(require_profile
     cleanup.add("binary uninstall", uninstall_binary, cfg)
     install = install_binary(cfg, "--reg")
     assert install.exit_code == 0, install.output
-    llm_config = cfg.binary_dir / "registry-center" / "common" / "config" / "llm_config.json"
+    llm_config = _models_file(cfg)
     backup = llm_config.read_text() if llm_config.is_file() else None
     configure = run_binary_script(
         cfg,

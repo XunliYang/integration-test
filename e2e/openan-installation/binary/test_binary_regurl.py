@@ -4,6 +4,7 @@ from utils.binary_install import (
     ORCHESTRATION_UP,
     binary_answers,
     install_binary,
+    orchestration_headers,
     uninstall_binary,
     wait_orchestration_up,
 )
@@ -25,6 +26,11 @@ def test_orchestration_only_writes_registry_url_as_is(require_profile, cleanup):
     cfg = install_config()
     if not cfg.registry_url:
         pytest.skip("OPENAN_INSTALL_REGISTRY_URL is not set")
+    if not cfg.external_registry_testable:
+        pytest.skip(
+            "OPENAN_INSTALL_REGISTRY_URL_TESTABLE is not set to 1: the installer verifies that the "
+            "registry-center at OPENAN_INSTALL_REGISTRY_URL is reachable before an orchestration-only install"
+        )
     cleanup.add("binary uninstall", uninstall_binary, cfg)
     install = install_binary(
         cfg,
@@ -39,7 +45,7 @@ def test_orchestration_only_writes_registry_url_as_is(require_profile, cleanup):
         f"agent_registry_url in {server_conf} is not the value entered at the prompt"
     )
     wait_orchestration_up()
-    assert http_status(ORCHESTRATION_UP) == "200"
+    assert http_status(ORCHESTRATION_UP, headers=orchestration_headers(cfg)) == "200"
     uninstall = uninstall_binary(cfg)
     assert uninstall.exit_code == 0, uninstall.output
 

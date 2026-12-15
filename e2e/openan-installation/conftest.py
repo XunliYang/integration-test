@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
 import time
 from pathlib import Path
@@ -23,7 +24,8 @@ if Path(_utils_env.__file__).resolve().parent != HERE / "utils":
     )
 
 from utils.env import InstallConfigError, install_config, load_env
-from utils.shell import capture_scene, register_secret, save_evidence
+from utils.shell import capture_scene, http_status, register_secret, save_evidence
+from utils.binary_install import ORCHESTRATION_UP
 
 LOG_DIR = HERE.parent / "evidence" / "openan-installation"
 LOG_FILE = LOG_DIR / "test-run.log"
@@ -176,6 +178,49 @@ def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
     setattr(item, f"rep_{report.when}", report)
+    if report.when == "call" and report.failed:
+        _record_service_state_on_failure(item)
+
+
+_BINARY_UNITS = ("openan-registry-center.service", "openan-orchestration-center.service")
+_ENTRY_PORTS = (443, 5000, 5001)
+
+
+def _record_service_state_on_failure(item):
+    """Keep the state of the binary services at the moment a case fails.
+
+    orchestration-center keeps starting after install.sh has printed its
+    summary, so a case can fail although the service becomes ready a moment
+    later. The record tells a slow start apart from a failed one.
+    """
+    import subprocess
+
+    lines = [f"case: {item.nodeid}"]
+    for unit in _BINARY_UNITS:
+        proc = subprocess.run(["systemctl", "show", unit, "-p", "ActiveState", "-p", "SubState", "-p", "NRestarts"],
+                              capture_output=True, text=True, timeout=30)
+        lines.append(f"{unit}: {' '.join(proc.stdout.split())}")
+    proc = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True, timeout=30)
+    for port in _ENTRY_PORTS:
+        bound = re.search(rf":{port}\b", proc.stdout) is not None
+        lines.append(f"port {port} listening: {bound}")
+    for url in ("https://127.0.0.1/", ORCHESTRATION_UP):
+        lines.append(f"{url} -> {http_status(url)}")
+    for name, path in _LOG_TAILS:
+        try:
+            tail = path.read_text(errors="replace").splitlines()[-40:]
+        except OSError as exc:
+            lines.append(f"--- {name}: unreadable ({exc.__class__.__name__})")
+            continue
+        lines.append(f"--- {name} (last 40 lines) ---")
+        lines.extend(tail)
+    save_evidence(f"service-state-{item.name[-60:]}", "\n".join(lines) + "\n")
+
+
+_LOG_TAILS = (
+    ("orchestration backend.log", Path("/root/openan-installation/binary/one-click/orchestration-center/backend.log")),
+    ("sample agents server agents-server.log", Path("/root/openan-installation/binary/one-click/orchestration-center/agents-server.log")),
+)
 
 
 @pytest.hookimpl(tryfirst=True)
