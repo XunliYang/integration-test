@@ -10,7 +10,7 @@ import base64
 import json
 from pathlib import Path
 
-from utils.llm_stub import STUB_HOST, LlmStub
+from utils.llm_stub import LlmStub, stub_host
 from utils.shell import EVIDENCE_DIR, curl_request, kubectl
 
 KEY_BEFORE = "sk-e2e-llm-before-7f3a"
@@ -28,7 +28,7 @@ def require_stub_host() -> None:
     """The cluster lines reach the stub over OPENAN_INSTALL_LLM_STUB_HOST; without it those cases skip."""
     import pytest
 
-    if not STUB_HOST:
+    if not stub_host():
         pytest.skip("OPENAN_INSTALL_LLM_STUB_HOST is not set (the address the Pods use to reach this host)")
 
 

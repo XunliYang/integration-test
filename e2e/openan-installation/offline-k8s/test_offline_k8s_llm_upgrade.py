@@ -57,7 +57,8 @@ def _assert_secret_keys(key: str) -> None:
 
 
 def _query_and_check(stub, platform: str, token: str, key: str, model: str, moment: str) -> None:
-    status, body = semantic_query(platform, token)
+    # The cluster entry serves registry-center under /registry.
+    status, body = semantic_query(f"{platform.rstrip('/')}/registry", token)
     assert status == "200", f"{moment}: semantic query answered {status}: {body[:300]}"
     keys, models = stub.keys(), stub.models()
     assert keys == {key}, f"{moment}: the LLM stub received requests with keys {sorted(keys)}, expected only {key}"
@@ -118,7 +119,8 @@ def test_offline_installer_rerun_keeps_the_llm_key_when_its_secret_is_not_delete
     _wait_offline_pods()
     platform = access_base(install.output)
     token = add_vendor_credential()
-    status, body = semantic_query(platform, token)
+    # The cluster entry serves registry-center under /registry.
+    status, body = semantic_query(f"{platform.rstrip('/')}/registry", token)
     assert status == "200", f"semantic query answered {status}: {body[:300]}"
     assert stub.keys() == {KEY_BEFORE}, sorted(stub.keys())
     # The documented trap: editing the key in config.env alone does not update the existing Secret.
