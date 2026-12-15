@@ -28,7 +28,17 @@ STUB_PORT = int(os.getenv("OPENAN_INSTALL_LLM_STUB_PORT", "18995"))
 #: Address the deployed Pods use to reach the test host; empty means the cluster cases skip.
 STUB_HOST = os.getenv("OPENAN_INSTALL_LLM_STUB_HOST", "")
 CHAT_ANSWER = "No registered agent matches the task."
+#: registry-center asks the chat model to select agents and accepts only a JSON array as the answer.
+SELECTION_PROMPT = "agent selection assistant"
+SELECTION_ANSWER = "[]"
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _answer(body: dict) -> str:
+    """The answer to a chat request: an empty selection for an agent selection request, the fixed text otherwise."""
+    messages = body.get("messages") or []
+    text = " ".join(str(message.get("content") or "") for message in messages if isinstance(message, dict))
+    return SELECTION_ANSWER if SELECTION_PROMPT in text else CHAT_ANSWER
 
 
 class _State:
@@ -99,10 +109,11 @@ def serve(host: str, port: int) -> ThreadingHTTPServer:
             if not STATE.accepts(key):
                 return self._send(401, {"error": {"message": "invalid api key", "type": "invalid_request_error"}})
             if self.path == "/v1/chat/completions":
+                content = _answer(body)
                 return self._send(200, {
                     "id": "chatcmpl-e2e-stub", "object": "chat.completion", "created": int(time.time()),
                     "model": body.get("model"), "choices": [{"index": 0, "finish_reason": "stop",
-                                                             "message": {"role": "assistant", "content": CHAT_ANSWER}}],
+                                                             "message": {"role": "assistant", "content": content}}],
                     "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
             self._send(200, {"object": "list", "model": body.get("model"),
                              "data": [{"object": "embedding", "index": 0, "embedding": [0.0] * 8}],

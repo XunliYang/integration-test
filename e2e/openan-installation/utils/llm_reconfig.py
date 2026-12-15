@@ -47,11 +47,21 @@ def start_stub(cleanup, accept: list[str]) -> LlmStub:
 
 
 def semantic_query(base: str, token: str | None = None) -> tuple[str, str]:
-    """Ask registry-center for a semantic query; the request makes the service call its chat model."""
+    """Ask registry-center for a semantic query; the request makes the service call its chat model.
+
+    registry-center answers 401 to a request without its static Bearer token,
+    so the token of the binary installation is sent when the caller gives none.
+    """
     headers = ["Content-Type: application/json"]
+    if not token:
+        from utils.binary_install import registry_token
+
+        token = registry_token()
     if token:
         headers.append(f"Authorization: Bearer {token}")
-    return curl_request("POST", f"{base.rstrip('/')}{SEMANTIC_QUERY}", data=json.dumps(TASK), headers=headers, timeout=120)
+    body, status = curl_request("POST", f"{base.rstrip('/')}{SEMANTIC_QUERY}", data=json.dumps(TASK), headers=headers, timeout=120)
+    # curl_request returns the body first; the cases read the status first.
+    return status, body
 
 
 def pod_uids(fragments=LLM_PODS) -> dict[str, str]:
