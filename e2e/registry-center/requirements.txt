@@ -1,0 +1,9 @@
+# Direct test-process imports for whole-directory collection.
+# Browser, SQL, Milvus, Neo4j, and product-driver dependencies are profile-specific;
+# see the suite README and the central e2e/README.md execution matrix.
+pytest>=8
+httpx>=0.27
+cryptography
+PyJWT
+a2a-sdk>=1.1.2,<2
+protobuf
