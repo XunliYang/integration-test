@@ -1,4 +1,3 @@
-
 """Mounted API contract cases from testcases-orchestration-center.csv."""
 
 import json
@@ -201,6 +200,7 @@ def test_cookie_and_programmatic_bearer_revocation():
 def test_scoped_ingest_dedup_and_psop_isolation(oc_client, external_token):
     """FIT-orchestration-center-execution-observation-004: Scope ingestion and isolate execution records."""
     from oc_support.observation import complete_run_batch, start_event
+    from oc_support.psops import linear_psop
 
     # Scoped host authorizations are configured on the running center.
     sources = [(required(f"E2E_OBSERVATION_{key}_PSOP"),
@@ -223,9 +223,15 @@ def test_scoped_ingest_dedup_and_psop_isolation(oc_client, external_token):
         results = []
         for psop_id, source, credential in sources:
             path = f"{PUBLIC}/orchestrate/psop/{psop_id}"
-            revision = response_json(session.get(path, headers={
-                "Authorization": f"Bearer {external_token}",
-            }))["data"]["revision"]
+            headers = {"Authorization": f"Bearer {external_token}"}
+            current = session.get(path, headers=headers)
+            if current.status_code == 404:
+                # These IDs are bound to host credentials at deployment. Only
+                # clean up fixtures created here, preserving pre-existing PSOPs.
+                response_json(session.post(f"{OC}/workflows", json={"psop": linear_psop(psop_id)}), 201)
+                cleanup.callback(_delete, session, psop_id)
+                current = session.get(path, headers=headers)
+            revision = response_json(current)["data"]["revision"]
             run_id = str(uuid4())
             reply = fixture_id("scoped-reply")
             batch = complete_run_batch(run_id, psop_id, revision, source=source, reply_text=reply)
