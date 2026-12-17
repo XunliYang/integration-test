@@ -1,6 +1,7 @@
 """Exercise the portal authentication gate through its deployed gateway."""
 
 import json
+import re
 import secrets
 from functools import partial
 from pathlib import Path
@@ -316,3 +317,31 @@ def test_revoked_cookie_cannot_restore_protected_routes(browser_page):
     page.reload()
     expect(page.get_by_role("button", name="Enter", exact=True)).to_be_visible()
     assert whoami(base, page)["authenticated"] is False
+
+
+@case("FIT-openan-portal-portal-shell-010")
+def test_guest_entry_browses_read_only_without_session(browser_page):
+    """FIT-openan-portal-portal-shell-010: Browse as an explicit read-only guest."""
+    base, page, expect = browser_page
+    page.add_init_script("localStorage.setItem('i18nextLng', 'en')")
+    check = whoami(base, page)
+    assert check["auth_required"] is True and check["authenticated"] is False
+    assert check.get("guest_allowed") is True, "requires orchestration-center auth.guest.allowed=true"
+
+    page.goto(base)
+    guest_entry = page.get_by_role("button", name=re.compile(r"Browse as guest"))
+    expect(guest_entry).to_be_visible()
+    guest_entry.click()
+    expect(page.get_by_text("Guest", exact=True)).to_be_visible()
+    expect(page.get_by_role("navigation")).to_be_visible()
+    expect(page.locator('input[autocomplete="username"]')).to_have_count(0)
+    assert session_cookie(page) is None
+
+    read = page.request.get(f"{base}{AUTH}/plugins")
+    assert read.status == 200
+    write = page.request.put(f"{base}{AUTH}/plugins", data={"disabled_plugins": []})
+    assert write.status == 401
+
+    page.reload()
+    expect(page.get_by_text("Guest", exact=True)).to_be_visible()
+    expect(page.get_by_role("navigation")).to_be_visible()
