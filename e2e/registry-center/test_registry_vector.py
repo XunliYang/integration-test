@@ -1,4 +1,5 @@
 """Probe the opt-in Milvus index and its authoritative-store boundary."""
+import json
 from contextlib import ExitStack
 from functools import partial
 
@@ -6,7 +7,7 @@ import pytest
 
 from _registry_deployment import RegistryDeployment
 from framework.live import REGISTRY, fit, fixture_id, required, response_json, setting
-from framework.model_fixture import model_endpoints
+from framework.model_fixture import chat_response, model_endpoints
 from framework.registry_fixtures import _card, _resource
 
 case = partial(fit, "registry-center")
@@ -32,8 +33,11 @@ def vector_registry(registry_source):
                 vector_db.drop_collection(COLLECTION)
 
         cleanup.callback(drop_collection)
+        chat_state = {"reply": "[]"}
         model_config, requests = cleanup.enter_context(model_endpoints(
-            registry_source / "fit-embed.yml", embed=lambda _: (200, {"data": [{"embedding": VECTOR}]}),
+            registry_source / "fit-embed.yml",
+            embed=lambda _: (200, {"data": [{"embedding": VECTOR}]}),
+            chat=lambda _: chat_response(chat_state["reply"]),
         ))
         registry = RegistryDeployment(registry_source, "file")
         registry.override_config(use_vectordb="true", **{"startup.strict.storage": "false", "heartbeat.enabled": "true"})
@@ -47,7 +51,10 @@ def vector_registry(registry_source):
             result = session.post(CARDS, json={"agentCards": [card]})
             assert response_json(result, 201)["results"][0]["status"] == "published"
             assert requests["embed"]
-            yield session, vector_db, card, path, requests["embed"]
+            chat_state["reply"] = json.dumps([{
+                "name": card["name"], "organization": card["provider"]["organization"],
+            }])
+            yield session, vector_db, card, path, requests["embed"], requests["chat"]
 
 
 def refused(response):
@@ -66,7 +73,7 @@ def remove_from_index(database, name):
 @case("FIT-registry-center-third-party-db-003")
 def test_vector_index_stores_real_embeddings(vector_registry):
     """FIT-registry-center-third-party-db-003: Inspect the stored Milvus entity, vector dimension and index."""
-    session, database, card, path, requests = vector_registry
+    session, database, card, path, requests, _ = vector_registry
     assert response_json(session.get("/health"))["status"] == "ok"
     database.flush(COLLECTION)
     records = database.query(COLLECTION, filter=f'name == "{card["name"]}"', output_fields=["name", "embedding"],
@@ -84,7 +91,7 @@ def test_vector_index_stores_real_embeddings(vector_registry):
 @case("FIT-registry-center-third-party-db-004")
 def test_vector_only_reads_refuse_to_make_publication_decisions(vector_registry):
     """FIT-registry-center-third-party-db-004: Refuse list, exact and administrative queries without authoritative records."""
-    session, database, card, path, _ = vector_registry
+    session, database, card, path, _, _ = vector_registry
     for endpoint in (CARDS, path, f"{CARDS}/manage"):
         refused(session.get(endpoint))
     refused(session.post(f"{CARDS}/semantic-query", json={"task": "Find a matching agent"}))
@@ -92,13 +99,16 @@ def test_vector_only_reads_refuse_to_make_publication_decisions(vector_registry)
 
 
 @case("FIT-registry-center-third-party-db-005")
-def test_vector_index_does_not_make_an_embedding_similarity_api_available(vector_registry):
-    """FIT-registry-center-third-party-db-005: Distinguish a stored embedding from an exposed similarity API."""
-    session, database, card, _, calls = vector_registry
-    baseline = len(calls)
-    refused(session.post(f"{CARDS}/semantic-query", json={"task": "Find a matching agent"}))
-    refused(session.get(CARDS, params={"semantic_task": "Find a matching agent"}))
-    candidate = session.post(f"{CARDS}/similarity-search", json={"task": "Find a matching agent"})
-    assert candidate.status_code == 404 and candidate.json() == {"detail": "Not Found"}
-    assert len(calls) == baseline
+def test_vector_index_answers_layer_aware_similarity_query(vector_registry):
+    """FIT-registry-center-third-party-db-005: Rank a vector-only card through the layer-aware semantic query."""
+    session, database, card, _, embed_calls, chat_calls = vector_registry
+    embed_baseline = len(embed_calls)
+    response = session.post(f"{REGISTRY}/agent-cards-with-layer/semantic-query",
+                            json={"task": "Find a matching agent"})
+    payload = response_json(response, 200)
+    assert payload["count"] == 1, payload
+    assert payload["agents"][0]["agentCard"]["name"] == card["name"]
+    assert payload["agents"][0]["layer"] == "unknown"
+    assert len(embed_calls) > embed_baseline
+    assert chat_calls, "the similarity query must run the selection model"
     remove_from_index(database, card["name"])
