@@ -1,0 +1,12 @@
+# Direct test-process imports for whole-directory collection.
+# Also install the selected Workflow Engine SDK source revision; see the central README.
+# SQL, PDF, and product-driver dependencies are profile-specific and remain separate.
+pytest>=8
+pytest-asyncio
+httpx>=0.27
+bcrypt
+cryptography
+a2a-sdk[http-server]>=1.1.2,<2
+fastapi
+uvicorn[standard]
+protobuf

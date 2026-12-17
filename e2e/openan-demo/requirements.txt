@@ -1,0 +1,6 @@
+# Base test-process dependencies for collection and local fixtures.
+# Task-T cases and mockagent child processes have additional SDK/product dependencies;
+# see the suite README and the central e2e/README.md execution matrix.
+pytest>=8
+pytest-asyncio
+httpx>=0.27

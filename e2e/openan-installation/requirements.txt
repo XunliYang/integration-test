@@ -1,0 +1,4 @@
+# Python test-runner dependencies. kubectl, Helm, Docker, and other host tools
+# are environment prerequisites documented in the suite README, not pip packages.
+pytest>=8
+pexpect; sys_platform == "linux"

@@ -1,0 +1,5 @@
+# Direct test-process dependencies for collection and the mock-LLM interface tests.
+# For an unpublished SDK revision, install that source checkout with `pip install -e` instead.
+pytest>=8
+httpx>=0.27
+a2a-t-sdk==1.2.1
