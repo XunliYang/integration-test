@@ -210,6 +210,34 @@ def test_bundle_failure_shows_affected_id_and_keeps_healthy_routes(portal_page, 
 
 
 @case("FIT-openan-portal-plugin-registry-006")
+def test_server_plugin_preferences_follow_the_same_account(portal_page):
+    """FIT-openan-portal-plugin-registry-006: Persist a choice across isolated browser contexts."""
+    base, page, expect = portal_page
+    endpoint = f"{base}{AUTH}/plugins"
+    initial = page.request.get(endpoint)
+    assert initial.status == 200
+    original = initial.json()["data"]["disabled_plugins"]
+    assert "execution-center" not in original, "Use a test account with Execution Center enabled"
+    other = page.context.browser.new_context(locale="en-US")
+    try:
+        open_registry(page, base, expect)
+        with page.expect_response(lambda r: r.url == endpoint and r.request.method == "PUT") as save:
+            toggle_plugin(page, expect, "execution-center", False, ("/execution", "/execution-stats"))
+        assert save.value.status == 200
+        assert other.request.post(f"{base}{AUTH}/login", data=oc_credentials()).ok
+        second = other.new_page()
+        with second.expect_response(endpoint) as read:
+            second.goto(f"{base}/registry")
+        prefs = read.value.json()["data"]
+        assert prefs["stored"] and set(prefs["disabled_plugins"]) == {*original, "execution-center"}
+        expect(nav_button(second, "Registry Center")).to_be_visible()
+        expect(nav_button(second, "Execution Center")).to_have_count(0)
+    finally:
+        other.close()
+        assert page.request.put(endpoint, data={"disabled_plugins": original}).ok
+
+
+@case("FIT-openan-portal-plugin-registry-006")
 def test_local_plugin_preferences_survive_unavailable_sync(portal_page):
     """FIT-openan-portal-plugin-registry-006: Keep local disabling across an unavailable preference API."""
     base, page, expect = portal_page
