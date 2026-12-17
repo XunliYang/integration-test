@@ -1,6 +1,6 @@
 # Orchestration Center Test Plan (Sandbox Verification and Execution Observability)
 
-> Version: v0.7 | Date: 2026-12-01 | Author: Orchestration Center WG test owner | Review status: Pending review
+> Version: v0.8 | Date: 2026-12-17 | Author: Orchestration Center WG test owner | Review status: Pending review
 > Related feature proposals: [integration-test#11](https://github.com/project-openan/integration-test/issues/11) (sandbox verification, upstream [orchestration-center#76](https://github.com/project-openan/orchestration-center/issues/76)); [orchestration-center#208](https://github.com/project-openan/orchestration-center/issues/208) (execution observation and center-to-host dispatch, design notes `docs/design/host-center-boundary.md`, `docs/design/execution-observation.md`) | Version milestone: `26-winter`
 > Archive path: `docs/plans/26-winter/`
 
@@ -13,6 +13,7 @@
 | v0.5 | 2026-12-01 | Integration Testing WG | Add production generation, template import and save, search, role confirmation and reporting-scope cases on `d78337da` (25 → 31), and map the 14 merged Sandbox tests |
 | v0.6 | 2026-12-01 | Integration Testing WG | Add backend, deployment and feature configuration profiles (31 → 41 FIT cases) |
 | v0.7 | 2026-12-01 | Integration Testing WG | Trace mounted internal and external routes; add five channel FIT cases (41 → 46) |
+| v0.8 | 2026-12-17 | Integration Testing WG | Close the role-orchestration gap: requirement #74 is delivered and the 193-test role suite plus `role-execution-001` cover the acceptance path; remove the stale "tracked by #10" wording |
 
 ---
 
@@ -48,7 +49,7 @@ Verify that `orchestration-center` delivers the 26-winter capabilities covered b
 
 **Out of scope**:
 
-- Combinatorial role selection across authorization scopes and binding groups remains tracked by [integration-test#10](https://github.com/project-openan/integration-test/issues/10). The basic preview, stale confirmation and fresh execution path is covered here.
+- Role orchestration is delivered (orchestration-center#74 closed). The orchestration-center unit suites cover role contracts, catalog gates, preview, overrides, tie-break, binding groups, admission, dispatch and host snapshot verification (193 tests passed on main), while `role-execution-001` covers preview, stale confirmation and fresh host dispatch. [integration-test#10](https://github.com/project-openan/integration-test/issues/10) is ready to close on that evidence.
 - Module-internal unit tests of the `orchestration-center` repository (for example `tests/test_sandbox_validator.py`)
 - Frontend rendering of the workflow designer graph (frontend manual/UI automation)
 - Performance, stress, long-duration stability, fault-injection, security and compatibility probes - these belong to the DFX plans (Framework §10); only functional correctness is asserted here
@@ -197,7 +198,7 @@ The [testcases-orchestration-center.csv](testcases-orchestration-center.csv) tab
 | `feature-configuration` | Retrieval, role admission, report identity, self-registration and TLS | 001–006 | 6 |
 | `api-channel` | Public authoring, execution by intent, history and authentication, plus internal registry-backed management | 001–005 | 5 |
 
-Requirement coverage follows the CSV `Requirement Link` and source evidence in `Notes`. Issue #11 tracks this plan, upstream #208 tracks PSOP revisions and execution reporting/dispatch, and issue #10 tracks the broader role-resolution acceptance beyond the preview/confirm scenario.
+Requirement coverage follows the CSV `Requirement Link` and source evidence in `Notes`. Issue #11 tracks this plan, upstream #208 tracks PSOP revisions and execution reporting/dispatch, and issue #10's role-resolution acceptance is covered by the delivered role suites and `role-execution-001`.
 
 #### Internal and external API coverage
 
@@ -360,7 +361,7 @@ Feature-specific exit condition: the five P0 cases listed in §3.4 must pass una
 
 | Risk | Impact | Mitigation |
 |------|------|---------|
-| Role authorization scope combinations, overrides and binding groups extend beyond the basic preview/confirm path | A passing `role-execution-001` covers stale fingerprint rejection and dispatch with a refreshed snapshot | Track broader role-resolution acceptance under [integration-test#10](https://github.com/project-openan/integration-test/issues/10) |
+| Role authorization scope combinations, overrides and binding groups extend beyond the basic preview/confirm path | A passing `role-execution-001` covers stale fingerprint rejection and dispatch with a refreshed snapshot | The orchestration-center role suites cover scope changes, overrides, tie-break and binding groups (193 tests passed); record both suites in the issue #10 closure evidence |
 | Sandbox routes are internal-only (`/rest/v1/orchestrate/sandbox/*`); they are not exposed on `/api/v1` | Automation must use the internal API and therefore needs an account session token; an external-API health check would misleadingly report the feature as absent | Cases use the internal API with a Bearer token; the fact is pinned by `tests/test_sandbox_api.py::test_sandbox_routes_are_not_exposed_by_external_api` |
 | The dry-run requires a non-empty Registry Center (otherwise `404 "No available agents found"`), so it cannot run as a pure stub-only offline dry-run | Sandbox cases fail for the wrong reason in a bare environment | Every sandbox case lists `registry-center` in `Component Deps` and registers its AgentCards in the case; the precondition states that agent endpoints are not started, which preserves the "no real agent contacted" property. The empty-registry contract itself is covered on purpose by `sandbox-verify-009` (dependency layer, `200` with an empty collection) and `sandbox-verify-010` (orchestration layer, deterministic `404`), which run against a deliberately empty store |
 | Stub templates saved with `PUT /sandbox/templates/{workflow_id}` are **not** automatically applied to a run; the run uses the `templates` array of the request body | A reviewer could expect persisted templates to drive the next dry-run | Case `sandbox-verify-006` asserts both behaviours explicitly (persistence via GET, application via the request body) so the actual contract is locked |
@@ -414,6 +415,6 @@ Registry API used by the center (`orchestrate/registry_client/client.py`): `POST
 
 Every CSV row ends with `verification source:` naming the `orchestration-center` repository paths (with line numbers where useful) where the asserted behaviour was verified.
 
-### C. Follow-up for tracking issue #10
+### C. Role delivery closure for issue #10
 
-`role-execution-001` covers preview, stale fingerprint denial without dispatch, and a fresh confirmation with one host dispatch. Broader role resolution combinations remain tracked in [integration-test#10](https://github.com/project-openan/integration-test/issues/10).
+`role-execution-001` covers preview, stale fingerprint denial without dispatch, and a fresh confirmation with one host dispatch. The delivered role suites cover scope changes, overrides, tie-break and binding groups: 193 tests passed on orchestration-center main (`test_role_contracts`, `test_role_contract_candidates`, `test_role_preview`, `test_exec_engine_resolution`, `test_execution_workflow_binding`, `test_role_execution_api`, `test_role_admission`, `test_host_role_snapshot`, `test_role_dispatch_closed_loop`). [integration-test#10](https://github.com/project-openan/integration-test/issues/10) is ready to close on this evidence.
