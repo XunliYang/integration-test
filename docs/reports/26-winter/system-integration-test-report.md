@@ -1,6 +1,7 @@
 # OpenAN 26-winter System Integration Test Report
 
 > Version: 26-winter RC-1 | Date: 2026-12-05 | Prepared by: Junjie Huang | Review status: Pending review
+> Post-report update: 2026-12-17 — the parallel-step defect was fixed by orchestration-center #240 and the SIT case was re-enabled; see [§9](#9-post-report-update).
 > Related test plan: [system-integration-test-plan.md](../../plans/26-winter/system-integration-test-plan.md) | Version milestone: `26-winter`
 > Archive path: `docs/reports/26-winter/` (merged via PR after passing Integration Testing WG review)
 
@@ -118,7 +119,7 @@ Per scenario:
 
 | Case ID | Priority | Failure symptom | Related issue | Status | Evidence (trace/log/screenshot links) |
 | --- | --- | --- | --- | --- | --- |
-| [SIT-spn-line-full-process-005] | Not rated (to be assigned at the review) | One unreachable worker fails its step; the result of the parallel City1 step, which the worker completed, never reaches the center stream or the execution record | [integration-test#59](https://github.com/project-openan/integration-test/issues/59) | Open, component defect; case `xfail(strict=True)` | Host: `~/.sit-run/reports/20261205-215626-90f68c9/sit-mock-run-1.xml`, `sit-mock-run-2.xml`; frame dump `e2e/evidence/system-integration/test_unreachable_worker_fails_execution_and_prevents_aggregation/005-frames.json` |
+| [SIT-spn-line-full-process-005] | Not rated (to be assigned at the review) | One unreachable worker fails its step; the result of the parallel City1 step, which the worker completed, never reaches the center stream or the execution record | [integration-test#59](https://github.com/project-openan/integration-test/issues/59) | Fixed in orchestration-center #240; case re-enabled; rerun pending (see §9) | Host: `~/.sit-run/reports/20261205-215626-90f68c9/sit-mock-run-1.xml`, `sit-mock-run-2.xml`; frame dump `e2e/evidence/system-integration/test_unreachable_worker_fails_execution_and_prevents_aggregation/005-frames.json` |
 
 ---
 
@@ -214,6 +215,14 @@ Scenario-to-case mapping is authoritative in [testcases-system-integration.csv](
 | Attendees | Integration Testing WG |
 | Sign-off | |
 | Review comments | |
+
+---
+
+## 9. Post-report Update
+
+On 2026-12-17, [integration-test#59](https://github.com/project-openan/integration-test/issues/59) was confirmed fixed by [orchestration-center#240](https://github.com/project-openan/orchestration-center/pull/240) and closed. The `xfail(strict=True)` marker was removed from `SIT-spn-line-full-process-005` so the case runs as a normal P1 case again.
+
+The run recorded in §2 still predates the fix. The case must be rerun against the fixed build and this report's §2.4, §3 and §7 conclusions updated before the SIT exit review.
 
 ---
 
