@@ -1,7 +1,7 @@
 # OpenAN 26-winter System Integration Test Report
 
 > Version: 26-winter RC-1 | Date: 2026-12-05 | Prepared by: Junjie Huang | Review status: Pending review
-> Post-report update: 2026-12-17 — the parallel-step defect was fixed by orchestration-center #240 and the SIT case was re-enabled; see [§9](#9-post-report-update).
+> Post-report update: 2026-12-17 — the parallel-step defect was fixed by orchestration-center #240 and SIT-spn-line-full-process-005 passed on rerun; see [§9](#9-post-report-update).
 > Related test plan: [system-integration-test-plan.md](../../plans/26-winter/system-integration-test-plan.md) | Version milestone: `26-winter`
 > Archive path: `docs/reports/26-winter/` (merged via PR after passing Integration Testing WG review)
 
@@ -72,7 +72,7 @@ Total: 37 cases (P0 12 / P1 19 / P2 6), of which 12 are `smoke`, 22 are `full` a
 
 ## 2. Case Execution Results
 
-All numbers in this section come from the evidence runs on test package commit `90f68c9` against the component versions of §1.1: two Mock LLM runs and one real-LLM run. An `xfail` case counts as executed and as not passed.
+Thirty-six cases come from the evidence runs on test package commit `90f68c9` against the component versions of §1.1: two Mock LLM runs and one real-LLM run. `SIT-spn-line-full-process-005` was rerun on 2026-12-17 against the fixed build; see §9. The rerun is included in the totals below.
 
 ### 2.1 Overall Data
 
@@ -80,20 +80,20 @@ All numbers in this section come from the evidence runs on test package commit `
 | --- | --- | --- | --- |
 | Number of planned cases | 37 | - | - |
 | Case execution rate | 100% (37/37: 34 Mock LLM cases, 3 real-LLM cases) | =100% | Yes |
-| Case pass rate (overall) | 97.3% (36/37) | =100% (Framework §8.3) | No |
+| Case pass rate (overall) | 100% (37/37: 36 from the 2026-12-05 evidence run + 1 rerun) | =100% (Framework §8.3) | Yes |
 | P0 pass rate | 100% (12/12) | =100% | Yes |
-| P1 pass rate | 94.7% (18/19) | =100% | No |
+| P1 pass rate | 100% (19/19) | =100% | Yes |
 | P2 pass rate | 100% (6/6) | >=80% | Yes |
-| Failed case archiving rate (issue + `skip-temporarily`) | 100% (1/1 open failure references an issue) | =100% | Yes |
+| Failed case archiving rate (issue + `skip-temporarily`) | N/A (0 open failures; historical #59 closed) | =100% | N/A |
 
-The one case that did not pass is `SIT-spn-line-full-process-005`. It is marked `xfail(strict=True)` for an open component defect (§2.4, §3.2); the marker turns the case red again as an unexpected pass once the component is fixed.
+`SIT-spn-line-full-process-005` failed in the 2026-12-05 evidence run; it passed on the 2026-12-17 rerun against the fixed build (§9). No failing case remains in this report.
 
 ### 2.2 Layered Results
 
 | Layer | Executed | Passed | Pass rate | Notes |
 | --- | --- | --- | --- | --- |
 | FIT | - | - | - | Out of scope for this report |
-| SIT | 37 | 36 | 97.3% | The five scenarios of §1.2; the 100% requirement is not met because of one open component defect |
+| SIT | 37 | 37 | 100% | 36 from the 2026-12-05 evidence run plus the 005 rerun on 2026-12-17 (§9) |
 | A2A-T protocol conformance | - | - | - | Out of scope; owned by the specialized protocol plan |
 | Deployment modes (install/upgrade/rollback) | - | - | - | Out of scope; owned by the installation plan |
 
@@ -102,7 +102,7 @@ Per scenario:
 | Scenario | Executed | Passed | Not passed |
 | --- | --- | --- | --- |
 | S1 SPN dedicated-line diagnosis | 9 | 9 | 0 |
-| S2 SPN cross-city full process | 9 | 8 | 1 (`SIT-spn-line-full-process-005`, component defect) |
+| S2 SPN cross-city full process | 9 | 9 | 0 |
 | S3 Cross-domain complaint | 8 | 8 | 0 |
 | S4 Broadband complaint handling | 7 | 7 | 0 |
 | RAN energy saving | 4 | 4 | 0 |
@@ -113,13 +113,11 @@ Per scenario:
 | --- | --- |
 | Automation rate (P0/P1 require 100%) | 37/37 cases automated (31/31 for P0 and P1) |
 | Number of smoke / full / slow cases | 12 / 22 / 3 |
-| Number of cases marked `skip-temporarily` (each must reference an issue) | 0; 1 case is `xfail(strict=True)` and references the issue of §2.4 |
+| Number of cases marked `skip-temporarily` (each must reference an issue) | 0; the historical failure 005 was re-enabled and passed on rerun (§9) |
 
 ### 2.4 Failed Case List
 
-| Case ID | Priority | Failure symptom | Related issue | Status | Evidence (trace/log/screenshot links) |
-| --- | --- | --- | --- | --- | --- |
-| [SIT-spn-line-full-process-005] | Not rated (to be assigned at the review) | One unreachable worker fails its step; the result of the parallel City1 step, which the worker completed, never reaches the center stream or the execution record | [integration-test#59](https://github.com/project-openan/integration-test/issues/59) | Fixed in orchestration-center #240; case re-enabled; rerun pending (see §9) | Host: `~/.sit-run/reports/20261205-215626-90f68c9/sit-mock-run-1.xml`, `sit-mock-run-2.xml`; frame dump `e2e/evidence/system-integration/test_unreachable_worker_fails_execution_and_prevents_aggregation/005-frames.json` |
+None after the 2026-12-17 rerun. The historical failure of `SIT-spn-line-full-process-005` (fixed by orchestration-center #240) is recorded in §9; the case passed on rerun.
 
 ---
 
@@ -133,15 +131,16 @@ Per scenario:
 | P1 | 0 | 0 | 0 | - |
 | P2 | 0 | 0 | 0 | - |
 | P3 | 0 | 0 | 0 | - |
-| Not yet rated | 1 | 0 | 1 | Severity to be assigned at the review |
+| Not yet rated | 1 | 1 | 0 | Historical #59 closed; rerun passed |
 
-The one defect is tracked as [integration-test#59](https://github.com/project-openan/integration-test/issues/59); its severity is left to the Integration Testing WG review.
+The one defect ([integration-test#59](https://github.com/project-openan/integration-test/issues/59)) was fixed by orchestration-center #240 and closed; the 2026-12-17 rerun passed.
 
 ### 3.2 Remaining Defects and Risks
 
+The parallel-step defect from the original report is closed; the remaining rows are observations, not defects.
+
 | Issue | Severity | Impact | Workaround | Risk acceptor | Latest fix version |
 | --- | --- | --- | --- | --- | --- |
-| A failed parallel step hides the result of its sibling step: the engine reports a step failure with the execution-outcome event type `error`, the Host Agent maps it to a failed task state, and the center relays no later event of the run (§2.4) | Not yet rated | The execution outcome (`failed`) is correct; the stream and the execution record lack the result of the sibling step that finished later | None | To be decided at the review | To be decided |
 | Real-LLM intent generation depends on the model: with `baidu/deepseek-v4.1-flash` the center rejected the generated PSOP in all three attempts with HTTP 422 (`Invalid catalog skill reference`); with `zhipu/glm-5.4` all three real-LLM cases passed | Observation, not a defect | A weaker model cannot be used for intent-driven generation in this release | Use `zhipu/glm-5.4`, or a model of equal capability, for intent-driven generation | To be decided at the review | - |
 | The sample Host Agent holds complaint data only for the step names `diagnosis_city1` and `diagnosis_city2`; a PSOP generated with other step names fails at execution with `No SPN complaint data configured for step <name>` (`SIT-cross-domain-complaint-008` passes on structure only) | Observation, not a defect | Freely generated PSOPs do not execute end to end on the sample Host Agent | None for the sample; the case asserts structure only | To be decided at the review | - |
 
@@ -183,9 +182,9 @@ Scenario-to-case mapping is authoritative in [testcases-system-integration.csv](
 
 | Metric | Value | Notes |
 | --- | --- | --- |
-| Case execution rate / pass rate (overall, P0, P1) | 100% / 97.3% overall, 100% P0, 94.7% P1 | Evidence runs on `90f68c9`; one case is an expected failure |
+| Case execution rate / pass rate (overall, P0, P1) | 100% / 100% overall, 100% P0, 100% P1 | 36 cases from `90f68c9` evidence; 005 rerun on 2026-12-17 |
 | Defect density | Not computed | One open defect; no code-size baseline for the components under test |
-| Remaining defects (by severity) | 1, not yet rated | §3.2 |
+| Remaining defects (by severity) | 0 | Historical #59 closed; rerun passed |
 | Automation rate | 100% (37/37 cases; 31/31 for P0 and P1) | Every row of the case table is automated |
 | Flaky rate (inconsistency ratio on case reruns) | 0% for the 34 Mock LLM cases (two runs on the same commit with identical outcomes); not established for the 3 real-LLM cases beyond one run on the final commit | One real-LLM run on the final commit |
 | Coverage | See Section 5 | Requirement coverage 100%; API coverage not measured |
@@ -195,14 +194,14 @@ Scenario-to-case mapping is authoritative in [testcases-system-integration.csv](
 ## 7. Conclusions and Recommendations
 
 - [ ] Meets FIT exit criteria (Framework §8.2) - not applicable to this SIT report
-- [ ] Meets SIT exit / release entry criteria (Framework §8.3) - not met: the SIT pass rate is 97.3% with one case not passing, and the criteria require 100% without skips. The 7x24h stability run, the install, upgrade and rollback paths and the compatibility matrix are not evaluated by this report.
-- [ ] Conditional pass (conditions and remaining items: close the defect of §2.4 or accept its risk and rerun `SIT-spn-line-full-process-005`; decide the model used for intent-driven generation; risk acceptor: to be decided at the review; latest closure version: to be decided)
+- [ ] Meets SIT exit / release entry criteria (Framework §8.3) - the functional SIT pass rate is now 100% (37/37) after the 005 rerun; the 7x24h stability run, the install, upgrade and rollback paths and the compatibility matrix are not evaluated by this report and remain release-decision items.
+- [ ] Conditional pass (conditions and remaining items: complete the outstanding non-functional SIT scope; Integration Testing WG review/sign-off and risk decision; latest closure version: 2026-12-17)
 
 **Conclusions and recommendations**:
 
-1. 36 of the 37 planned cases pass on the component versions of §1.1, including all P0 cases and all three real-LLM cases with `zhipu/glm-5.4`.
-2. The release does not meet the SIT exit criterion of a 100% pass rate. Recommend fixing the defect of §2.4 in the workflow engine SDK and the Host Agent, removing the `xfail` marker and rerunning the case before the release entry is granted.
-3. If the defect is not fixed in time, the Integration Testing WG needs to rate it and to name a risk acceptor; the SIT result is then a conditional pass.
+1. All 37 planned functional SIT cases now pass: 36 from the 2026-12-05 evidence run and `SIT-spn-line-full-process-005` rerun on 2026-12-17 against the fixed build.
+2. The functional SIT pass-rate blocker is closed; no open SIT case defect remains. The non-functional SIT exit items (7x24h stability, install/upgrade/rollback and compatibility matrix) are outside this report and remain to be confirmed by their owners.
+3. Recommend completing the remaining release-exit checklist and Integration Testing WG review/sign-off before using this report as the final SIT release decision.
 4. Use `zhipu/glm-5.4` (or a model of equal capability) for intent-driven generation; `baidu/deepseek-v4.1-flash` did not produce a valid PSOP in this environment.
 
 ---
@@ -222,7 +221,12 @@ Scenario-to-case mapping is authoritative in [testcases-system-integration.csv](
 
 On 2026-12-17, [integration-test#59](https://github.com/project-openan/integration-test/issues/59) was confirmed fixed by [orchestration-center#240](https://github.com/project-openan/orchestration-center/pull/240) and closed. The `xfail(strict=True)` marker was removed from `SIT-spn-line-full-process-005` so the case runs as a normal P1 case again.
 
-The run recorded in §2 still predates the fix. The case must be rerun against the fixed build and this report's §2.4, §3 and §7 conclusions updated before the SIT exit review.
+### Rerun of SIT-spn-line-full-process-005 (2026-12-17)
+
+- Environment: an isolated, test-owned copy of the WSL SIT stack built from `orchestration-center` main `5d4778e` (includes #240), `registry-center` main `2e20b2b`, and Python `workflow-exec-engine` 1.0.0; `SIT_LLM_MODE=mock`.
+- Command: `pytest system-integration/test_spn_line_full_process.py -k 005` — `1 passed in 1.47s`.
+- The test-owned stack supplied the existing registry access token for the current registry auth and pointed the sample agents' model config at the Mock LLM; no product code was changed.
+- Result: the City1 step completed, the unreachable City2 step failed, no merge task was dispatched, and the execution ended with the expected failure. The historical defect is closed and the functional SIT totals in §2, §3 and §7 now include this rerun.
 
 ---
 
