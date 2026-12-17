@@ -12,6 +12,7 @@ def _card(name, *, organization, description="Registry E2E fixture"):
         "version": "1.0.0",
         "provider": {"organization": organization, "url": "https://example.invalid/"},
         "capabilities": {},
+        "supportedInterfaces": [{"url": "https://example.invalid/a2a", "protocolBinding": "JSONRPC"}],
         "defaultInputModes": ["text"],
         "defaultOutputModes": ["text"],
         "skills": [{

@@ -14,11 +14,15 @@ case = partial(fit, "openan-portal")
 MANAGE = "**/api/registry-center/rest/v1/registry-center/agent-cards/manage*"
 WORKFLOWS = "**/rest/v1/orchestrate/workflows*"
 TEMPLATES = "**/rest/v1/orchestrate/templates*"
-DESIGNER = re.compile(r"Build Workflow|orchestration\.build_workflow")
+DESIGNER = re.compile(r"^Workflow Name$")
 
 
 def navigate(page, item, pathname):
-    page.get_by_role("navigation").get_by_role("button", name=item, exact=True).click()
+    nav = page.get_by_role("navigation")
+    nav.get_by_role("button", name=item, exact=True).first.click()
+    if item == "Orchestration Center":
+        child = "Workflow Builder" if pathname == "/orchestration-builder" else "Workflow Management"
+        nav.get_by_role("button", name=child, exact=True).click()
     page.wait_for_url(f"**{pathname}")
 
 
@@ -83,6 +87,10 @@ def test_designer_mounts_lists_and_templates_each_time(portal_page):
     """FIT-openan-portal-subapp-mount-002: Mount the orchestration designer and fetch its data."""
     base, page, expect = portal_page
     open_designer(page, base, expect)
+    with page.expect_response(WORKFLOWS) as listing, page.expect_response(TEMPLATES) as templates:
+        navigate(page, "Orchestration Center", "/orchestration-builder")
+    assert listing.value.status == templates.value.status == 200
+    expect(page.get_by_role("heading", name="Build Workflow", exact=True)).to_be_visible()
     expect(page.get_by_text("Total Agents", exact=True)).to_have_count(0)
     no_plugin_failure(page, expect)
     open_registry(page, base, expect, by_menu=True)
@@ -103,7 +111,7 @@ def test_active_registry_theme_and_subapp_locales_follow_host(portal_page):
     expect(stats).to_have_css("background-color", "rgb(255, 255, 255)")
     open_designer(page, base, expect, by_menu=True)
     nav.get_by_role("button", name="中", exact=True).click()
-    expect(page.get_by_role("main").get_by_text("构建工作流", exact=True).first).to_be_visible()
+    expect(page.get_by_role("main").get_by_text("工作流名称", exact=True).first).to_be_visible()
     page.wait_for_url("**/orchestration")
     page.goto(f"{base}/registry")
     expect(page.get_by_text("Agent 总数", exact=True).first).to_be_visible()
