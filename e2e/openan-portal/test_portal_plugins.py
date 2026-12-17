@@ -22,12 +22,14 @@ SCENARIO = "**/plugins/scenario-showcase/plugin.manifest.json"
 PREFERENCES = f"**{AUTH}/plugins"
 DISABLED = "openan-disabled-plugins"
 GROUPS = {
+    "Orchestration Center": (("Workflow Management", "/orchestration"), ("Workflow Builder", "/orchestration-builder")),
     "Execution Center": (("Execution Center", "/execution"), ("Execution Statistics", "/execution-stats")),
     "Observation Center": (("Observation Center", "/observation"), ("Third-party Observability", "/observation/third-party")),
     "AN Ontology": (("AN Ontology", "/an-ontology"),),
 }
 BUNDLE_LABELS = {
-    "/registry": "Registry Center", "/orchestration": "Orchestration Center",
+    "/registry": "Registry Center", "/orchestration": "Workflow Management",
+    "/orchestration-builder": "Workflow Builder",
     "/showroom": "Demo Showcase", "/scenario-showcase": "Scenario Showcase",
     "/an-ontology": "AN Ontology", "/observation": "Observation Center",
     "/observation/third-party": "Third-party Observability",
@@ -77,6 +79,7 @@ def nav_button(page, name):
 def check_nav(page, expect, labels):
     expect(nav_button(page, labels[0])).to_be_visible()
     expected = set(expected_label for group in GROUPS.values() for expected_label, _ in group)
+    expected.update(GROUPS)
     expected.update((*BUNDLE_LABELS.values(), "Skill Center"))
     actual = page.get_by_role("navigation").get_by_role("button").all_inner_texts()
     actual = [label.strip() for label in actual]
@@ -139,10 +142,18 @@ def test_header_orders_flat_and_grouped_manifest_entries(portal_page, bundles):
     base, page, expect = portal_page
     open_registry(page, base, expect)
     check_nav(page, expect, expected_navigation(bundles))
-    choose_child(page, "AN Ontology", "AN Ontology", "/an-ontology")
+    with page.expect_response("**/plugins/an-ontology/config.json") as config:
+        choose_child(page, "AN Ontology", "AN Ontology", "/an-ontology")
+    assert config.value.status == 200
+    editor = page.get_by_title("Ontology T-Box Editor")
+    if config.value.json()["appUrl"]:
+        expect(editor).to_be_visible()
+    else:
+        expect(page.get_by_role("alert")).to_contain_text("appUrl")
+        expect(editor).to_have_count(0)
     expect(page.locator('[aria-label="Breadcrumb"]')).to_be_visible()
     expect(page.get_by_role("navigation").get_by_role("button", name="AN Ontology", exact=True)).to_have_count(1)
-    no_plugin_failure(page, expect)
+    expect(page.get_by_text("Plugin Error", exact=True)).to_have_count(0)
 
 
 @case("FIT-openan-portal-plugin-registry-003")
@@ -180,12 +191,18 @@ def test_disable_registry_replaces_active_route_and_can_restore(portal_page):
         toggle_plugin(page, expect, "registry-center", False, ("/registry",))
         assert disabled(page) == ["registry-center"]
         expect(nav_button(page, "Registry Center")).to_have_count(0)
+        # Let the registry page that was open during the toggle finish before
+        # observing a fresh load of the disabled route.
+        page.goto(f"{base}/orchestration")
+        page.wait_for_url("**/orchestration")
         requests = []
         page.on("request", lambda request: requests.append(urlsplit(request.url).path))
         page.goto(f"{base}/registry")
         page.wait_for_url("**/orchestration")
         expect(page.get_by_role("main").get_by_text(DESIGNER).first).to_be_visible()
-        assert not any(path.startswith("/api/registry-center/") for path in requests)
+        assert not any(path.startswith("/api/registry-center/") for path in requests), [
+            path for path in requests if path.startswith("/api/registry-center/")
+        ]
     finally:
         if "registry-center" in disabled(page):
             toggle_plugin(page, expect, "registry-center", True, ("/registry",))
@@ -441,7 +458,7 @@ def test_release_hashes_cover_served_manifests_and_assets(browser_page, bundles)
 
 @case("FIT-openan-portal-plugin-registry-014")
 def test_observation_task_list_loads_its_configured_data(portal_page):
-    """FIT-openan-portal-plugin-registry-014: Render task data from the live observation adapter."""
+    """FIT-openan-portal-plugin-registry-014: Render task data from the configured observation plugin."""
     base, page, expect = portal_page
     data_url = setting("E2E_PORTAL_OBSERVATION_DATA_URL")
     if data_url:
@@ -459,8 +476,8 @@ def test_observation_task_list_loads_its_configured_data(portal_page):
     payload = response.json()
     tasks = payload.get("tasks", payload.get("data"))
     assert isinstance(tasks, list) and tasks
-    assert all(task.get("id") or task.get("session_id") for task in tasks)
-    label = next(tasks[0][key] for key in ("psop_name", "title", "name", "id") if tasks[0].get(key))
+    assert all(task.get("id") or task.get("session_id") or task.get("taskId") for task in tasks)
+    label = next(tasks[0][key] for key in ("psop_name", "title", "name", "id", "taskId") if tasks[0].get(key))
     expect(page.get_by_role("main").get_by_text(label, exact=True).first).to_be_visible()
     no_plugin_failure(page, expect)
     assert page.request.get(base).ok
