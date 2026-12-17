@@ -6,7 +6,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.metrics.SdkMeterProvider;
-import io.opentelemetry.sdk.metrics.export.InMemoryMetricReader;
+import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader;
 import io.opentelemetry.sdk.logs.SdkLoggerProvider;
 import io.opentelemetry.sdk.logs.export.SimpleLogRecordProcessor;
 import org.junit.jupiter.api.*;
@@ -14,11 +14,11 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("Log4j2 Bridge Tests")
-@@Tag("feature:observability-sdk-java") @Tag("environment:offline") @Tag("components:observability-sdk-java")
+@Tag("feature:observability-sdk-java") @Tag("environment:offline") @Tag("components:observability-sdk-java")
 class Log4j2BridgeTest {
 
 
-    private ObservabilitySdk sdk;
+    private io.opentelemetry.sdk.OpenTelemetrySdk otel;
     private Observability obs;
     private InMemorySpanExporter spanExporter;
     private InMemoryMetricReader metricReader;
@@ -40,27 +40,19 @@ class Log4j2BridgeTest {
                 .addLogRecordProcessor(SimpleLogRecordProcessor.create(logExporter))
                 .build();
 
-        var otel = io.opentelemetry.sdk.OpenTelemetrySdk.builder()
+        otel = io.opentelemetry.sdk.OpenTelemetrySdk.builder()
                 .setTracerProvider(tp)
                 .setMeterProvider(mp)
                 .setLoggerProvider(lp)
                 .build();
 
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:4317")
-                .protocol("grpc")
-                .serviceName("test-" + this.getClass().getSimpleName())
-                .enabled(true)
-                .build();
-        sdk = ObservabilitySdk.start(config);
-        obs = sdk.observe();
+        obs = new Observability(otel);
     }
 
     @AfterEach
     void tearDown() {
-        if (sdk != null) {
-            sdk.flush(3, java.util.concurrent.TimeUnit.SECONDS);
-            sdk.close();
+        if (otel != null) {
+            otel.close();
         }
     }
 
@@ -83,7 +75,7 @@ class Log4j2BridgeTest {
         obs.logRecord("error-event", LogSeverity.ERROR, "error event",
                 Map.of("key", "value"),
                 java.time.Instant.now(), new RuntimeException("test"), null);
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         var logs = logExporter.getFinishedLogRecordItems();
         assertFalse(logs.isEmpty(), "InMemoryLogRecordExporter should have log records");
     }
@@ -98,5 +90,11 @@ class Log4j2BridgeTest {
                     String.class, Observability.class, String.class, String.class);
             assertNotNull(method);
         });
+    }
+
+    private boolean flushInMemory() {
+        return otel.getSdkTracerProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess()
+                && otel.getSdkMeterProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess()
+                && otel.getSdkLoggerProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess();
     }
 }

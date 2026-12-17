@@ -1,6 +1,6 @@
 # Observability SDK Java Test Report
 
-> Version: v2.0 | Date: 2026-12-07 | Prepared by: eureka-sss | Review status: Pending review
+> Version: v3.0 | Date: 2026-12-17 | Prepared by: Integration Testing WG | Review status: Pending review
 > Related test plan: observability-sdk-java-test-plan.md
 > Version milestone: `26-winter`
 
@@ -12,22 +12,19 @@
 
 | Component | Repository | Version under test | Notes |
 |------|------|---------------------------|------|
-| Observability SDK Java | `observability-sdk-java` | 0.1.0-SNAPSHOT | Core SDK: signal creation, validation, OTLP export |
-| Log4j2 Bridge | `observability-sdk-java/observability-sdk-log4j2` | 0.1.0-SNAPSHOT | Log4j2 appender bridge |
+| Observability SDK Java | `observability-sdk-java` | 1.0.0 | Core SDK: signal creation, validation, OTLP export |
+| Log4j2 Bridge | `observability-sdk-java/observability-sdk-log4j2` | 1.0.0 | Log4j2 appender bridge |
 
 ### 1.2 Test Scope
 
-53 FIT cases executed. Tests use InMemorySpanExporter, InMemoryMetricReader, and
-InMemoryLogRecordExporter to verify that signals are actually emitted with correct
-names, values, statuses, and attributes. Negative cases assert that rejected
-signals produce no exporter output.
+53 FIT cases executed against observability-sdk-java 1.0.0 (OpenTelemetry 1.69.0, Log4j2 2.26.1). Tests inject in-memory OpenTelemetry providers through the `Observability` API and use InMemorySpanExporter, InMemoryMetricReader, and InMemoryLogRecordExporter to verify that signals are actually emitted with correct names, values, statuses, and attributes. Negative cases assert that rejected signals produce no exporter output. The redaction case enables opt-in redaction.
 
 ### 1.3 Test Environment
 
 | Item | Value |
 |----|------|
 | JDK version | 17.0.20 |
-| Maven version | 3.8.7 |
+| Maven version | 3.9.16 |
 | OTel Collector | Not running (tests use in-memory exporters, not OTLP export) |
 | Storage stack | Not required (in-memory exporters verify signal emission directly) |
 
@@ -100,6 +97,8 @@ None. 0 defects found.
 ## 5. Conclusions and Recommendations
 
 - [x] Meets FIT exit criteria (Framework 8.2)
+
+> 1.0.0 re-run: the e2e harness was updated for 1.0.0 (JUnit tag/import fixes, in-memory provider injection, authorization signal names, notification/management attribute scopes). All 53 cases passed on 2026-12-17; review/sign-off remains pending.
 
 **Conclusions**: The observability-sdk-java FIT suite uses in-memory exporters
 to verify that the SDK actually emits signals with correct names, statuses,

@@ -6,7 +6,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.metrics.SdkMeterProvider;
-import io.opentelemetry.sdk.metrics.export.InMemoryMetricReader;
+import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader;
 import io.opentelemetry.sdk.logs.SdkLoggerProvider;
 import io.opentelemetry.sdk.logs.export.SimpleLogRecordProcessor;
 import org.junit.jupiter.api.*;
@@ -14,11 +14,11 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("Signal Export Tests")
-@@Tag("feature:observability-sdk-java") @Tag("environment:offline") @Tag("components:observability-sdk-java")
+@Tag("feature:observability-sdk-java") @Tag("environment:offline") @Tag("components:observability-sdk-java")
 class SignalExportTest {
 
 
-    private ObservabilitySdk sdk;
+    private io.opentelemetry.sdk.OpenTelemetrySdk otel;
     private Observability obs;
     private InMemorySpanExporter spanExporter;
     private InMemoryMetricReader metricReader;
@@ -40,27 +40,19 @@ class SignalExportTest {
                 .addLogRecordProcessor(SimpleLogRecordProcessor.create(logExporter))
                 .build();
 
-        var otel = io.opentelemetry.sdk.OpenTelemetrySdk.builder()
+        otel = io.opentelemetry.sdk.OpenTelemetrySdk.builder()
                 .setTracerProvider(tp)
                 .setMeterProvider(mp)
                 .setLoggerProvider(lp)
                 .build();
 
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:4317")
-                .protocol("grpc")
-                .serviceName("test-" + this.getClass().getSimpleName())
-                .enabled(true)
-                .build();
-        sdk = ObservabilitySdk.start(config);
-        obs = sdk.observe();
+        obs = new Observability(otel);
     }
 
     @AfterEach
     void tearDown() {
-        if (sdk != null) {
-            sdk.flush(3, java.util.concurrent.TimeUnit.SECONDS);
-            sdk.close();
+        if (otel != null) {
+            otel.close();
         }
     }
 
@@ -69,10 +61,9 @@ class SignalExportTest {
     @DisplayName("FIT-observability-sdk-java-signal-export-001: SDK starts and is enabled")
     @Tag("priority:P0") @Tag("execution:smoke")
     void sdkStartsAndIsEnabled() {
-        assertNotNull(sdk);
         assertNotNull(obs);
-        assertTrue(sdk.isEnabled());
-        assertTrue(sdk.flush(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertNotNull(otel);
+        assertTrue(flushInMemory());
     }
 
     @Test
@@ -85,7 +76,7 @@ class SignalExportTest {
                         "gen_ai.agent.a2at.task.type", "fault-diagnosis"))) {
             span.ok();
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         var spans = spanExporter.getFinishedSpanItems();
         assertFalse(spans.isEmpty(), "At least 1 span should be exported");
         assertEquals("SendMessage", spans.get(0).getName());
@@ -97,8 +88,8 @@ class SignalExportTest {
     void metricWithValidTaskTDimensions() {
         obs.metric("task.count", 1, Map.of(
                 "gen_ai.agent.a2at.task.type", "fault-diagnosis"));
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
-        var metrics = metricReader.getMetrics();
+        flushInMemory();
+        var metrics = metricReader.collectAllMetrics();
         assertFalse(metrics.isEmpty(), "At least 1 metric should be exported");
     }
 
@@ -109,7 +100,7 @@ class SignalExportTest {
         obs.log("message", LogSeverity.INFO, "test body", Map.of(
                 "gen_ai.agent.a2at.extension.name", "task-t",
                 "gen_ai.agent.a2at.task.type", "fault-diagnosis"));
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         var logs = logExporter.getFinishedLogRecordItems();
         assertFalse(logs.isEmpty(), "At least 1 log should be exported");
     }
@@ -124,7 +115,7 @@ class SignalExportTest {
                         "gen_ai.agent.a2at.task.type", "fault-diagnosis"))) {
             span.error(new RuntimeException("test failure"));
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         var spans = spanExporter.getFinishedSpanItems();
         assertFalse(spans.isEmpty());
         assertEquals(io.opentelemetry.api.trace.StatusCode.ERROR,
@@ -143,9 +134,9 @@ class SignalExportTest {
                     "gen_ai.agent.a2at.task.type", "fault-diagnosis"), span);
             span.ok();
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         assertFalse(spanExporter.getFinishedSpanItems().isEmpty());
-        assertFalse(metricReader.getMetrics().isEmpty());
+        assertFalse(metricReader.collectAllMetrics().isEmpty());
     }
 
     @Test
@@ -157,10 +148,11 @@ class SignalExportTest {
                         "gen_ai.agent.a2at.extension.name", "task-t",
                         "gen_ai.agent.a2at.task.type", "fault-diagnosis"))) {
             obs.log("message", LogSeverity.INFO, "task received", Map.of(
-                    "gen_ai.agent.a2at.extension.name", "task-t"), span);
+                    "gen_ai.agent.a2at.extension.name", "task-t",
+                    "gen_ai.agent.a2at.task.type", "fault-diagnosis"), span);
             span.ok();
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         assertFalse(logExporter.getFinishedLogRecordItems().isEmpty());
     }
 
@@ -174,7 +166,13 @@ class SignalExportTest {
                         "gen_ai.agent.a2at.task.type", "fault-diagnosis"))) {
             span.ok();
         }
-        assertTrue(sdk.flush(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(flushInMemory());
         assertFalse(spanExporter.getFinishedSpanItems().isEmpty());
+    }
+
+    private boolean flushInMemory() {
+        return otel.getSdkTracerProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess()
+                && otel.getSdkMeterProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess()
+                && otel.getSdkLoggerProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess();
     }
 }

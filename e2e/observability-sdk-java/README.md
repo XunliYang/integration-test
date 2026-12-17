@@ -9,25 +9,21 @@ Negative cases assert that invalid signals produce no exporter output.
 
 ## Prerequisites
 
-1. Install the SDK into the local Maven repository:
+The harness pins `obs.sdk.version=1.0.0`, `otel.version=1.69.0` and Log4j2 Core `2.26.1`.
+Install the 1.0.0 core and adapters from the source reactor:
 
-   ```bash
-   cd observability-sdk-java
-   mvn install -DskipTests
-   ```
-
-2. Install the Log4j2 bridge:
-
-   ```bash
-   cd observability-sdk-java/observability-sdk-log4j2
-   mvn install -DskipTests
-   ```
+```bash
+cd observability-sdk-java
+mvn -B -ntp -DskipTests -Drevision=1.0.0 install
+```
 
 ## Run
 
 ```bash
 mvn -f e2e/observability-sdk-java/pom.xml test
 ```
+
+The 1.0.0 suite uses in-memory OpenTelemetry providers injected through the `Observability` API; no Collector is required.
 
 ## 53 FIT cases across 10 test classes.
 

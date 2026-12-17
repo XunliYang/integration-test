@@ -1,6 +1,6 @@
 # Observability SDK Java Test Plan
 
-> Version: v1.0 | Date: 2026-12-07 | Author: eureka-sss | Review status: Pending review
+> Version: v1.1 | Date: 2026-12-17 | Author: Integration Testing WG | Review status: Pending review
 > Related feature proposal: https://github.com/project-openan/observability-sdk-java
 > Version milestone: `26-winter`
 > Archive path: `docs/plans/26-winter/`
@@ -11,7 +11,7 @@
 
 ### 1.1 Purpose
 
-Verify that the OpenAN Observability SDK for Java (`net.openan:observability-sdk` 0.1.0-SNAPSHOT) correctly produces Trace, Metric, and Log signals across the A2A/A2A-T, Workflow, and Agent domains, and that all public API methods function per the YAML signal definitions. The suite validates signal creation, attribute validation, OTLP export configuration, runtime reconfiguration, W3C trace-context propagation, and the Log4j2 bridge.
+Verify that the OpenAN Observability SDK for Java (`net.openan:observability-sdk` 1.0.0) correctly produces Trace, Metric, and Log signals across the A2A/A2A-T, Workflow, and Agent domains, and that all public API methods function per the YAML signal definitions. The suite validates signal creation, attribute validation, OTLP export configuration, runtime reconfiguration, W3C trace-context propagation, and the Log4j2 bridge.
 
 ### 1.2 Scope
 
@@ -50,8 +50,8 @@ Verify that the OpenAN Observability SDK for Java (`net.openan:observability-sdk
 
 | Component | Repository | Version/Build | Test Layer | Notes |
 |------|------|----------|----------|------|
-| Observability SDK Java | `observability-sdk-java` | 0.1.0-SNAPSHOT | FIT | Signal creation, validation, OTLP export, runtime config |
-| Log4j2 Bridge | `observability-sdk-java/observability-sdk-log4j2` | 0.1.0-SNAPSHOT | FIT | Log4j2 appender bridge |
+| Observability SDK Java | `observability-sdk-java` | 1.0.0 | FIT | Signal creation, validation, OTLP export, runtime config |
+| Log4j2 Bridge | `observability-sdk-java/observability-sdk-log4j2` | 1.0.0 | FIT | Log4j2 appender bridge |
 
 ---
 
@@ -119,7 +119,7 @@ Each case carries `@DisplayName` with the Case ID. CSV Notes contain: `language_
 
 ### 5.4 Case Table
 
-Cases are carried in: `docs/plans/26-winter/testcases-observability-sdk-java.csv` (35 FIT cases).
+Cases are carried in: `docs/plans/26-winter/testcases-observability-sdk-java.csv` (53 FIT cases).
 
 ### 5.5 Coverage Achieved
 
@@ -140,7 +140,7 @@ Cases are carried in: `docs/plans/26-winter/testcases-observability-sdk-java.csv
 |----|------|
 | Deployment mode | Offline (local Maven + JDK 17) |
 | JDK version | 17.0.20 |
-| Maven version | 3.8.7 |
+| Maven version | 3.9.16 |
 | OTel Collector | Optional (http://127.0.0.1:4317 gRPC, :4318 HTTP) |
 | Storage stack | Optional (Docker Compose: Prometheus, Jaeger, OpenSearch) |
 
@@ -173,6 +173,7 @@ See `e2e/.env.template` — `OBS_*` section (9 variables).
 | Test plan written | 2026-12-07 | eureka-sss | This plan |
 | Case CSV + test code | 2026-12-07 | eureka-sss | CSV + 10 Java test files |
 | Self-test passed | 2026-12-07 | eureka-sss | 53 tests, 0 failures |
+| 1.0.0 re-run | 2026-12-17 | Integration Testing WG | Harness updated for 1.0.0 APIs/signals; 53 tests, 0 failures |
 | Review | Pending | Integration Testing WG | — |
 
 ---
@@ -182,7 +183,7 @@ See `e2e/.env.template` — `OBS_*` section (9 variables).
 | Risk | Impact | Mitigation |
 |------|------|---------|
 | OTel Collector not running during tests | Export warnings in logs | Tests assert API contracts, not export arrival; warnings are expected |
-| SDK version mismatch | Compilation failure | pom.xml pins `obs.sdk.version=0.1.0-SNAPSHOT`; install SDK before running |
+| SDK version mismatch | Compilation failure | pom.xml pins `obs.sdk.version=1.0.0`; install SDK before running |
 | Attribute-name drift from YAML | Silent signal rejection | Verified all attribute names against YAML definitions; 0 defects |
 
 ---

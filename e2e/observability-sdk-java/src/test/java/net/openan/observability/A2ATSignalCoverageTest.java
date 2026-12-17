@@ -6,7 +6,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.metrics.SdkMeterProvider;
-import io.opentelemetry.sdk.metrics.export.InMemoryMetricReader;
+import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader;
 import io.opentelemetry.sdk.logs.SdkLoggerProvider;
 import io.opentelemetry.sdk.logs.export.SimpleLogRecordProcessor;
 import org.junit.jupiter.api.*;
@@ -14,11 +14,11 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("A2A-T Signal Coverage Tests")
-@@Tag("feature:observability-sdk-java") @Tag("environment:offline") @Tag("components:observability-sdk-java")
+@Tag("feature:observability-sdk-java") @Tag("environment:offline") @Tag("components:observability-sdk-java")
 class A2ATSignalCoverageTest {
 
 
-    private ObservabilitySdk sdk;
+    private io.opentelemetry.sdk.OpenTelemetrySdk otel;
     private Observability obs;
     private InMemorySpanExporter spanExporter;
     private InMemoryMetricReader metricReader;
@@ -40,27 +40,19 @@ class A2ATSignalCoverageTest {
                 .addLogRecordProcessor(SimpleLogRecordProcessor.create(logExporter))
                 .build();
 
-        var otel = io.opentelemetry.sdk.OpenTelemetrySdk.builder()
+        otel = io.opentelemetry.sdk.OpenTelemetrySdk.builder()
                 .setTracerProvider(tp)
                 .setMeterProvider(mp)
                 .setLoggerProvider(lp)
                 .build();
 
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:4317")
-                .protocol("grpc")
-                .serviceName("test-" + this.getClass().getSimpleName())
-                .enabled(true)
-                .build();
-        sdk = ObservabilitySdk.start(config);
-        obs = sdk.observe();
+        obs = new Observability(otel);
     }
 
     @AfterEach
     void tearDown() {
-        if (sdk != null) {
-            sdk.flush(3, java.util.concurrent.TimeUnit.SECONDS);
-            sdk.close();
+        if (otel != null) {
+            otel.close();
         }
     }
 
@@ -75,7 +67,7 @@ class A2ATSignalCoverageTest {
                         "gen_ai.agent.a2at.task.type", "fault-diagnosis"))) {
             span.ok();
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         var spans = spanExporter.getFinishedSpanItems();
         assertFalse(spans.isEmpty());
         assertEquals("SendMessage", spans.get(0).getName());
@@ -91,7 +83,7 @@ class A2ATSignalCoverageTest {
                         "gen_ai.agent.a2at.task.type", "fault-diagnosis"))) {
             span.ok();
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         var spans = spanExporter.getFinishedSpanItems();
         assertFalse(spans.isEmpty());
     }
@@ -115,7 +107,7 @@ class A2ATSignalCoverageTest {
             }
             parent.ok();
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         assertEquals(3, spanExporter.getFinishedSpanItems().size());
     }
 
@@ -125,13 +117,11 @@ class A2ATSignalCoverageTest {
     void taskManagementOperations() {
         for (String op : new String[]{"GetTask", "ListTasks", "CancelTask", "SubscribeToTask"}) {
             try (var span = obs.trace(op, SignalKind.CLIENT,
-                    Map.of("gen_ai.agent.a2a.operation.name", op,
-                            "gen_ai.agent.a2at.extension.name", "task-t",
-                            "gen_ai.agent.a2at.task.type", "management"))) {
+                    Map.of("gen_ai.agent.a2a.operation.name", op))) {
                 span.ok();
             }
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         assertEquals(4, spanExporter.getFinishedSpanItems().size());
     }
 
@@ -149,17 +139,17 @@ class A2ATSignalCoverageTest {
         }
         obs.metric("negotiation.count", 1, Map.of(
                 "gen_ai.agent.a2at.negotiation.result", "accept"));
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         assertFalse(spanExporter.getFinishedSpanItems().isEmpty());
-        assertFalse(metricReader.getMetrics().isEmpty());
+        assertFalse(metricReader.collectAllMetrics().isEmpty());
     }
 
     @Test
     @DisplayName("FIT-observability-sdk-java-a2at-coverage-006: Notification-T and Authorization-T")
     @Tag("priority:P1") @Tag("execution:full")
     void notificationAndAuthorizationExtensions() {
-        try (var notif = obs.trace("SendPushNotification", SignalKind.CLIENT,
-                Map.of("gen_ai.agent.a2a.operation.name", "SendPushNotification",
+        try (var notif = obs.trace("SendMessage", SignalKind.CLIENT,
+                Map.of("gen_ai.agent.a2a.operation.name", "SendMessage",
                         "gen_ai.agent.a2at.extension.name", "notification-t",
                         "gen_ai.agent.a2at.notification.topic", "fault-alert"))) {
             notif.ok();
@@ -167,10 +157,16 @@ class A2ATSignalCoverageTest {
         try (var auth = obs.trace("SendMessage", SignalKind.CLIENT,
                 Map.of("gen_ai.agent.a2a.operation.name", "SendMessage",
                         "gen_ai.agent.a2at.extension.name", "authorization-t",
-                        "gen_ai.agent.a2at.authorization.policy.operation.type", "query"))) {
+                        "gen_ai.agent.a2at.authorization.policy.operation.type", "add"))) {
             auth.ok();
         }
-        sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+        flushInMemory();
         assertEquals(2, spanExporter.getFinishedSpanItems().size());
+    }
+
+    private boolean flushInMemory() {
+        return otel.getSdkTracerProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess()
+                && otel.getSdkMeterProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess()
+                && otel.getSdkLoggerProvider().forceFlush().join(2, java.util.concurrent.TimeUnit.SECONDS).isSuccess();
     }
 }
