@@ -1,6 +1,6 @@
 # openan-portal (Unified Web Framework, Pluggable Portal) Test Plan
 
-> Version: v0.5 | Date: 2026-12-17 | Author: Integration Testing WG | Review status: Pending review
+> Version: v0.6 | Date: 2026-12-17 | Author: Integration Testing WG | Review status: Pending review
 > Related feature proposal: [orchestration-center#77](https://github.com/project-openan/orchestration-center/issues/77) | Tracking issue: [integration-test#12](https://github.com/project-openan/integration-test/issues/12) | Version milestone: `26-winter`
 > Component repository: `openan-portal` (npm workspace root package name `openan-website`)
 > Archive path: `docs/plans/26-winter/` (merged via PR after review approval)
@@ -14,6 +14,7 @@
 | v0.3 | 2026-12-01 | Integration Testing WG | Refresh to `openan-portal@b30ab74905`: navigation baseline 5 flat + 3 group / 10 leaves / 8 buttons, 5 stale navigation cases rewritten, 9 cases added (28 → 37), plugin deadline 15 s → 60 s, observation-center bundle 1.0.0 → 1.19.5, plan-level scope/risk/totals refresh |
 | v0.4 | 2026-12-01 | Integration Testing WG | Add execution replay and statistics acceptance for the `ef207f0` source baseline (37 → 40 cases), including two product gaps to clear before acceptance |
 | v0.5 | 2026-12-17 | Integration Testing WG | Re-baseline the source gaps against `v1.2.0`: per-user plugin preferences (`/auth/plugins`), manifest `permissions` validation/enforcement, and execution replay/statistics are implemented; guest browsing and user-management mutations remain open |
+| v0.6 | 2026-12-17 | Integration Testing WG | Close the remaining source gaps after orchestration-center #248 (user-management mutations) and #250 (opt-in read-only guest browsing); add `portal-shell-010` for the guest flow and update the case counts |
 
 ---
 
@@ -123,7 +124,7 @@ Aligned with Framework §10; applicable to this feature:
 
 ### 3.4 Automation Strategy
 
-- All 41 cases map to Python Playwright tests in `e2e/openan-portal/`. The live SDK replay uses the actual Center history response and verifies the frozen graph after the PSOP is edited.
+- All 42 cases map to Python Playwright tests in `e2e/openan-portal/`. The live SDK replay uses the actual Center history response and verifies the frozen graph after the PSOP is edited.
 - Code location: `e2e-frontend/openan-portal/` with one spec per topic — `test-portal-shell.spec.ts`, `test-subapp-mount.spec.ts`, `test-plugin-registry.spec.ts`; helpers (API fixture client, login, plugin-manifest reader) under `e2e-frontend/openan-portal/fixtures/`.
 - `execution` label layering: `smoke` (9 cases, PR gate) / `full` (31 cases, Daily) — every P0 core acceptance case uses `smoke`; the two P0 failure-isolation cases (`subapp-mount-007`, `plugin-registry-007`), the 60 s deadline case (`plugin-registry-012`) and ordinary UI P1/P2 use `full`, while the cheap API gates (`plugin-registry-013`, `subapp-mount-013`) stay in `smoke`.
 - Labels per case: `feature=openan-portal`, `environment=with-workload-cluster`, `components` (from `Component Deps`), `priority`, `execution`. Any temporary skip must reference an issue.
@@ -144,6 +145,7 @@ Aligned with Framework §10; applicable to this feature:
 | SCN-openan-portal-007 | Failure isolation: a component-scope 401 keeps the host session; a failing bundle surfaces an alert while other sub-apps still mount; a sub-app 500 or timeout keeps the shell authenticated; an invalid or conflicting manifest is rejected in isolation | registry-center, orchestration-center | P0–P2 | `FIT-openan-portal-subapp-mount-006`, `FIT-openan-portal-subapp-mount-007`, `FIT-openan-portal-plugin-registry-005`, `FIT-openan-portal-plugin-registry-007` |
 | SCN-openan-portal-008 | Plugin registration and extension points: artifact contract and release-record consistency, nav generation by manifest order with grouped menus and breadcrumbs, Skill Center onboarding, runtime enable/disable of single- and multi-menu plugins with blocked direct access, manifest permission declarations, load-time refresh and navigation races, the 60 s plugin deadline, preference degradation, and delivery of the observation runtime data asset | registry-center, orchestration-center | P0–P2 | `FIT-openan-portal-plugin-registry-001`, `FIT-openan-portal-plugin-registry-002`, `FIT-openan-portal-plugin-registry-003`, `FIT-openan-portal-plugin-registry-004`, `FIT-openan-portal-plugin-registry-006`, `FIT-openan-portal-plugin-registry-008`, `FIT-openan-portal-plugin-registry-009`, `FIT-openan-portal-plugin-registry-010`, `FIT-openan-portal-plugin-registry-011`, `FIT-openan-portal-plugin-registry-012`, `FIT-openan-portal-plugin-registry-013`, `FIT-openan-portal-plugin-registry-014`, `FIT-openan-portal-plugin-registry-015` |
 | SCN-openan-portal-009 | Sub-app route extensions and deployment resilience: execution-center dual routes (`/execution`, `/execution-stats`), observation-center `componentExport` route (`/observation/third-party`), showroom launch with named-window reuse and anchor fallback, and "shell stays usable when the observation upstream is missing" | registry-center, orchestration-center | P1–P2 | `FIT-openan-portal-subapp-mount-010`, `FIT-openan-portal-subapp-mount-011`, `FIT-openan-portal-subapp-mount-012`, `FIT-openan-portal-subapp-mount-013` |
+| SCN-openan-portal-010 | Explicit read-only guest browsing: the login card offers the guest entry only when the center reports `guest_allowed`, the shell renders without a session, internal GET reads work and writes remain 401 | orchestration-center | P1 | `FIT-openan-portal-portal-shell-010` |
 
 ---
 
@@ -151,7 +153,7 @@ Aligned with Framework §10; applicable to this feature:
 
 ### 5.1 Numbering Rules
 
-- FIT cases: `[FIT-openan-portal-<topic>-<NNN>]`, topics `portal-shell`, `subapp-mount`, `plugin-registry`, `execution-replay` and `execution-statistics` (9 / 13 / 15 / 1 / 2 cases, continuous from 001)
+- FIT cases: `[FIT-openan-portal-<topic>-<NNN>]`, topics `portal-shell`, `subapp-mount`, `plugin-registry`, `execution-replay` and `execution-statistics` (10 / 13 / 15 / 1 / 2 cases, continuous from 001)
 - SIT cases for this feature will use `SIT-portal-<NNN>` and belong to the release test plan
 - Automation mapping: `test-portal-shell.spec.ts` (portal-shell), `test-subapp-mount.spec.ts` (subapp-mount), `test-plugin-registry.spec.ts` (plugin-registry)
 
@@ -169,7 +171,7 @@ Every case must carry the full set of labels in code: `feature=openan-portal`, `
 
 ### 5.4 Case Table
 
-Cases are carried in the 16-column CSV archived in the same directory: [`testcases-openan-portal.csv`](testcases-openan-portal.csv) — **41 cases** total: `portal-shell` 9, `subapp-mount` 13, `plugin-registry` 15, `execution-replay` 2 and `execution-statistics` 2; priority split P0 9 / P1 24 / P2 8; case-type split Functional 31 / Exception 10. The runtime navigation baseline for every navigation assertion is **5 flat + 3 group buttons / 10 menu leaves / 8 buttons** (`openan-portal@b30ab74905`, 2026-12-01): a case derives the button/leaf set from the enabled manifests and re-baselines the expected numbers only when a manifest changes, so a stale flat count cannot silently pass. P0/P1 rows all carry the tracking issue link for requirement traceability; the five navigation cases rewritten in v0.3 and the new navigation cases repeat the baseline at the end of their `Notes`. Every row ends with a cleanup step that also asserts the restored state (session cleared, fixture AgentCard deleted and re-queried as 404, plugin re-enabled, interception removed).
+Cases are carried in the 16-column CSV archived in the same directory: [`testcases-openan-portal.csv`](testcases-openan-portal.csv) — **42 cases** total: `portal-shell` 10, `subapp-mount` 13, `plugin-registry` 15, `execution-replay` 2 and `execution-statistics` 2; priority split P0 9 / P1 25 / P2 8; case-type split Functional 32 / Exception 10. The runtime navigation baseline for every navigation assertion is **5 flat + 3 group buttons / 10 menu leaves / 8 buttons** (`openan-portal@b30ab74905`, 2026-12-01): a case derives the button/leaf set from the enabled manifests and re-baselines the expected numbers only when a manifest changes, so a stale flat count cannot silently pass. P0/P1 rows all carry the tracking issue link for requirement traceability; the five navigation cases rewritten in v0.3 and the new navigation cases repeat the baseline at the end of their `Notes`. Every row ends with a cleanup step that also asserts the restored state (session cleared, fixture AgentCard deleted and re-queried as 404, plugin re-enabled, interception removed).
 
 The execution replay fixture uses center-issued details, including final task summaries, stable task attribution and incomplete history. The portal source now includes `plugins/execution-center/src/history-replay.js` and `execution_statistics/index.jsx`; both cases still need a green run against the release build before they are reported as passed.
 
@@ -278,8 +280,8 @@ Dates are targets for the `26-winter` window and will be confirmed with the Inte
 |------|------|---------|
 | Portal image is served without all bundle artifacts installed (shell builds fine, routes 404) | All mount cases fail for a deployment reason, not a code reason | `plugin-registry-001` runs first as the artifact gate; installed-set verification mirrors `scripts/plugin-artifacts.mjs` |
 | **Resolved source gap:** the portal persists per-user plugin preferences through `GET`/`PUT /api/orchestrate/rest/v1/orchestrate/auth/plugins`; `orchestration-center` now implements the route in `orchestrate/server/plugin_preferences.py` | Per-user preference persistence is available; a 404 still degrades to `localStorage` | `plugin-registry-006` covers both the server-persisted preference and the unavailable-sync fallback; keep the 404 fallback covered when the endpoint changes |
-| **Source gap:** the shell advertises guest browsing (`login.guest_entry`, `openan-guest-entry`, header guest badge) driven by `guest_allowed` in the `/auth/check` payload, but `orchestration-center` never emits `guest_allowed` | The guest branch is unreachable in production, so no guest case was written | Recorded as an open gap; if the backend adds the flag, add a `portal-shell` case for guest browsing |
-| **Source gap:** the user-management UI calls `POST /auth/users`, `PUT /auth/users/{u}/role` and `POST /auth/users/{u}/reset-password`, none of which exist in `orchestration-center`; only list and delete are implemented | Create/reset/role UI paths cannot pass | `portal-shell-007` asserts only the admin list path and the anonymous guard; the non-admin menu gate and the `/users` redirect are covered by `portal-shell-008` through a self-registered `role=user` account (`auth.register.enabled=true`), and the admin account-provisioning gap remains open |
+| **Resolved source gap:** `orchestration-center` #250 emits `guest_allowed` from `auth.guest.allowed` and allows anonymous GET/HEAD reads while keeping writes, `/execute`, `/dispatch` and admin routes protected | Guest browsing is reachable only when the operator sets `auth.guest.allowed=true`; the guest role is read-only | `portal-shell-010` enables the path and asserts the login-card entry, guest badge, read-only `/auth/plugins` GET and a 401 on PUT; the case precondition requires `auth.guest.allowed=true` on the center |
+| **Resolved source gap:** `orchestration-center` #248 implements `POST /auth/users`, `PUT /auth/users/{u}/role` and `POST /auth/users/{u}/reset-password`; the portal already calls them | Create/reset/role UI paths are now backed by the center | `portal-shell-007` covers the admin list and anonymous guard; `portal-shell-008` covers the non-admin menu gate and `/users` redirect. A dedicated create/role/reset UI case remains a follow-up before the FIT report claims full mutation coverage |
 | **Resolved source gap:** `menu[].permissions` and `routes[].permissions` are validated in `packages/portal-sdk/src/plugin-manifest.js` and enforced for both navigation and route registration in `portal/src/PortalApp.jsx` | A manifest can now gate a menu entry or a route by permission | `plugin-registry-009` asserts admin access and non-admin denial for both the menu entry and the direct route; the case `Notes` no longer record the old pass-through limitation |
 | Bundle-delivered plugins carry no locale files; the loader only rewrites menu labels | Sub-app components can render raw i18n keys (`orchestration.build_workflow`) instead of localized text | Assertions accept the raw key or the localized value; `subapp-mount-008` instead compares against the locale bundles the sub-apps register themselves at mount (`registerPluginI18n`), so a change to that registration path must be reflected there too |
 | `portal-sdk` exists in three copies (`openan-portal/packages/portal-sdk`, `registry-center/registry-center-web/portal-sdk`, `orchestration-center/workflow-designer/node_modules/@openan/portal-sdk`) and the registry-center copy still documents `onInit` lifecycle hooks that the canonical SDK explicitly rejects | Manifest contract drift between the shell and a sub-app | Cases always assert behavior of the canonical loader (`openan-portal/packages/portal-sdk`); drift is reported as a defect against the sub-app repository |
@@ -299,7 +301,7 @@ Dates are targets for the `26-winter` window and will be confirmed with the Inte
 | Deliverable | Archive Path |
 |--------|---------|
 | Test plan (this document) | `docs/plans/26-winter/openan-portal-test-plan.md` |
-| Case table CSV (41 cases) | `docs/plans/26-winter/testcases-openan-portal.csv` |
+| Case table CSV (42 cases) | `docs/plans/26-winter/testcases-openan-portal.csv` |
 | Test code (Playwright, `language_profile:js`) | `e2e-frontend/openan-portal/` |
 | Test report | `docs/reports/26-winter/` (template: [test-report-template.md](../../templates/test-report-template.md)) |
 
