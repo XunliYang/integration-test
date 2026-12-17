@@ -177,7 +177,6 @@ def test_unresolved_accept_fails_city1_task_on_worker(center, run_id, psop_facto
     psop_factory.assert_deleted()
 
 
-@pytest.mark.xfail(reason="COMPONENT_BUG: a failed parallel step hides the sibling step result", strict=True)
 @sit_case("SIT-spn-line-full-process-005", priority="P1", execution="full", components=OC)
 def test_unreachable_worker_fails_execution_and_prevents_aggregation(center, run_id, registry, city2_card, card_factory, psop_factory, mock_rules, evidence):
     """SIT-spn-line-full-process-005: one unreachable worker fails the execution and prevents aggregation"""
