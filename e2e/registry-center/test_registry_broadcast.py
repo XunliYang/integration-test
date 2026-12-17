@@ -215,7 +215,7 @@ def test_health_stream_delivers_connection_change_and_keepalive(backend, request
     if backend == "milvus":
         from test_registry_vector import refused
 
-        session, _, _, _, _ = request.getfixturevalue("vector_registry")
+        session, _, _, _, _, _ = request.getfixturevalue("vector_registry")
         with session.stream("GET", path) as rejected:
             rejected.read()
             refused(rejected)
