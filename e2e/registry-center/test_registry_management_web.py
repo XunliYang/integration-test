@@ -197,25 +197,48 @@ def test_search_layer_filters_and_card_table_modes_agree(management):
 
 
 @case("FIT-registry-center-mgmt-frontend-007")
-def test_management_has_two_views_and_no_operation_log_dashboard(management):
-    """FIT-registry-center-mgmt-frontend-007: Keep the missing dashboard separate from the available audit API."""
+def test_management_operates_metrics_audit_and_registration_views(management):
+    """FIT-registry-center-mgmt-frontend-007: Use the operations dashboard and register an agent from the UI."""
     web, page, expect, session, cleanup = management
     card, path = seed(session, cleanup, fixture_id("fit-web"), fixture_id("fit-audit"))
-    response = response_json(session.get(f"{REGISTRY}/operation-logs"))
-    assert response
-    requests = []
-    page.on("request", lambda request: requests.append(urlsplit(request.url).path))
+    new_name = fixture_id("fit-ui")
+    new_org = fixture_id("fit-web")
+    new_card = _card(new_name, organization=new_org, description="Management UI registration fixture")
+    new_path = _resource(REGISTRY, new_card)
+    cleanup.callback(_remove, session, new_path)
+
     load(web, page, expect)
-    for view in ("Heartbeat Monitor", "Agent Registry"):
-        mode(page, view)
-        expect(page.get_by_role("button", name=view, exact=True)).to_be_visible()
-    for label in ("Operations Metrics", "Operation Logs", "Audit Dashboard"):
-        expect(page.get_by_role("button", name=label, exact=True)).to_have_count(0)
-        expect(page.get_by_role("heading", name=label, exact=True)).to_have_count(0)
-    assert f"{REGISTRY}/operation-logs" not in requests
-    remove_all(session, [path])
+    with page.expect_response(lambda response: urlsplit(response.url).path.endswith("/operation-logs")
+                              and response.request.method == "GET") as logs:
+        mode(page, "Operations")
+    assert logs.value.ok
+    expect(page.get_by_role("heading", name="Operations Metrics", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Operation Logs", exact=True)).to_be_visible()
+    audit_row = page.get_by_role("row").filter(has=page.get_by_text(card["name"], exact=True))
+    expect(audit_row).to_be_visible()
+    expect(audit_row.get_by_text("FIT initial approval", exact=True)).to_be_visible()
+
+    mode(page, "Agent Registry")
+    page.get_by_role("button", name="Register Agent", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_be_visible()
+    dialog.get_by_label("Agent name").fill(new_name)
+    dialog.get_by_label("Organization").fill(new_org)
+    dialog.get_by_label("Description").fill("Management UI registration fixture")
+    dialog.get_by_label("Layer").select_option("network")
+    dialog.get_by_label("Interface URL").fill("https://example.invalid/a2a")
+    dialog.get_by_label("Skill name (optional)").fill("Lookup")
+    with page.expect_response(lambda response: urlsplit(response.url).path.endswith("/agent-cards")
+                              and response.request.method == "POST") as posted:
+        dialog.get_by_role("button", name="Register", exact=True).click()
+    assert posted.value.status == 201
+    expect(dialog).to_have_count(0)
+    expect(row(page, new_card).get_by_text("Pending Review", exact=True)).to_be_visible()
+
+    remove_all(session, (path, new_path))
     load(web, page, expect)
     expect(card_name(page, card)).to_have_count(0)
+    expect(card_name(page, new_card)).to_have_count(0)
 
 
 @case("FIT-registry-center-mgmt-frontend-003")
