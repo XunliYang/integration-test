@@ -2,7 +2,16 @@
 
 The JUnit test runs the public Java SDK with a real orchestration center, registry and Task-T agent. The PSOP is created for the test and loaded using the same account credential that reports the run. The suite checks the remote result in the replay stream and removes its workflow and execution record.
 
-Install the SDK and its samples from the selected source revision into the Maven local repository with `mvn -pl samples -am install -DskipTests`. The default version is `0.1.0-SNAPSHOT`. Set `-Dworkflow.sdk.version` when the tested artifacts use another version.
+The harness pins `workflow.sdk.version=1.0.0`. Install the 1.0.0 SDK and its
+samples locally from the selected source revision; the samples module is not
+published to Maven Central:
+
+```bash
+cd workflow-engine-sdk-java
+mvn -B -ntp -DskipTests -Drevision=1.0.0 install
+```
+
+Set `-Dworkflow.sdk.version` when the tested artifacts use another version.
 
 ```powershell
 mvn -f e2e/workflow-engine-sdk-java/pom.xml test

@@ -9,7 +9,7 @@
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <workflow.sdk.version>0.1.0-SNAPSHOT</workflow.sdk.version>
+    <workflow.sdk.version>1.0.0</workflow.sdk.version>
   </properties>
   <dependencies>
     <dependency>
