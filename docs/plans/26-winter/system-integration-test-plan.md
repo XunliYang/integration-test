@@ -56,7 +56,7 @@ The scenario inventory is in [sit-scenarios.md](sit-scenarios.md). The five scen
 | Registry Center | `registry-center` | Environment build (`agent_registry`, :5000) | SIT | AgentCard registration and discovery; cards of the Host Agent, the SPN workers and the mockagent workers |
 | Orchestration Center backend | `orchestration-center` (`orchestrate/`, :5001) | Environment build; `persistence_mode=file`, `deployment_mode=single` | SIT | PSOP storage, intent-to-PSOP generation (`/api/v1/orchestrate/intent`), workflow recall (`/api/v1/orchestrate/search`, `/retrieve-*`), Orchestration-driven execution (`/rest/v1/orchestrate/execute`, `/dispatch`, `/api/v1/orchestrate/execute`), SSE relay, execution records, template import, AgentCard proxy |
 | Orchestration Center sample agents | `orchestration-center/samples` (`python -m samples.start_agents_server`) | Same checkout | SIT | `Host Agent` (:8904): Task-T generation, SelfLoop aggregation, conditional routing, Negotiation-T answers, Authorization-T / Notification-T lifecycle; `SPN Domain Agent City1` / `City2` (:26335 / :26336): Task-T validation, Negotiation-T proposals, policy whitelist, recovery-result push |
-| Workflow execution engine | `workflow-exec-engine` | `>=0.1.2,<0.2` (inside the Host Agent) | SIT dependency | DAG scheduling, remote task wait, Negotiation-T loop (`max_negotiation_exchanges=3`), event contract |
+| Workflow execution engine | `workflow-exec-engine` | `==1.0.0` (inside the Host Agent) | SIT dependency | DAG scheduling, remote task wait, Negotiation-T loop (`max_negotiation_exchanges=3`), event contract |
 | A2A-T SDK | `a2a-t-sdk-python` | `>=1.2.0,<2` (inside the Host Agent, the workers, the mockagent instances and the test client) | SIT dependency | Task-T / Negotiation-T / Authorization-T / Notification-T content generation and validation |
 | mockagent workers | `openan-demo/mockagent` (gateway :9300) | Environment checkout | SIT dependency | Workers for S4 (`service-assurance-stub`, `fault-diagnosis-stub`, `livestream-stub`, `wireless-domain-stub`) and S5 (`energy-saving-stub`); not an object under test |
 | Mock LLM | `e2e/system-integration/utils/mock_llm/` | Test package | Test infrastructure | OpenAI-compatible scripted responses for every LLM call of the components; control API for per-case rules and request captures |
@@ -154,7 +154,7 @@ Every P0/P1 row links to [integration-test#34](https://github.com/project-openan
 |----|------|
 | Deployment mode | Environment-provided local stack: Registry Center, Orchestration Center (`python -m orchestrate.start`), sample agents (`python -m samples.start_agents_server`), mockagent gateway, Mock LLM |
 | Environment provider | Developer workstation or CI host, following `e2e/system-integration/README.md` |
-| Build under test | Component checkouts or images identified by the environment; `workflow-exec-engine>=0.1.2,<0.2`, `a2a-t-sdk>=1.2.0,<2` |
+| Build under test | Component checkouts or images identified by the environment; `workflow-exec-engine==1.0.0`, `a2a-t-sdk>=1.2.0,<2` |
 | Network path | Real HTTP/HTTPS and A2A calls between test, center, Host Agent, workers and Mock LLM; no in-process substitution |
 | Evidence | JUnit XML plus frame lists, records, Mock LLM captures and agent logs archived per run |
 

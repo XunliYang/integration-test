@@ -45,7 +45,13 @@ export A2AT_SDK_SRC=/absolute/path/to/a2a-t-sdk-python
 python -m pip install -e "$A2AT_SDK_SRC"
 ```
 
-The Workflow Engine `0.1.2` revision pinned by the current test plan is not published to PyPI. Install the actual source under test for `orchestration-center` and `workflow-engine-sdk-python`:
+The 26-winter baseline is `workflow-exec-engine==1.0.0`, published on PyPI (source tag `v1.0.0`, revision `b418ca81`). Install it for `orchestration-center` and `workflow-engine-sdk-python`:
+
+```bash
+python -m pip install "workflow-exec-engine==1.0.0"
+```
+
+To test a different source revision instead, install the checkout with:
 
 ```bash
 export WORKFLOW_SDK_SRC=/absolute/path/to/workflow-engine-sdk-python
