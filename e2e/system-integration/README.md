@@ -164,7 +164,7 @@ bash e2e/system-integration/start_sit_stack.sh test smoke
 
    ```powershell
    cd C:\openan\orchestration-center
-   uv venv --python 3.12 .venv; .\.venv\Scripts\pip install -r requirements.txt   # a2a-t-sdk 1.2.x and workflow-exec-engine 0.1.2 are on PyPI
+   uv venv --python 3.12 .venv; .\.venv\Scripts\pip install -r requirements.txt   # a2a-t-sdk 1.2.x and workflow-exec-engine 1.0.0 are on PyPI
    copy etc\conf\server.conf.example etc\conf\server.conf
    copy etc\config\models.yaml.example etc\config\models.yaml
    copy .env.example .env

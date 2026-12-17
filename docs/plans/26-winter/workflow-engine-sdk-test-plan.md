@@ -1,6 +1,6 @@
 # Workflow Engine SDK Test Plan (DAG Execution, Dispatch, State Sync, Result Callbacks)
 
-> Version: v0.5 | Date: 2026-12-01 | Author: Orchestration Center WG test owner | Review status: Pending review
+> Version: v0.6 | Date: 2026-12-17 | Author: Orchestration Center WG test owner | Review status: Pending review
 > Related feature proposal: [orchestration-center#79](https://github.com/project-openan/orchestration-center/issues/79) (tracked in [integration-test#13](https://github.com/project-openan/integration-test/issues/13)) | Version milestone: `26-winter`
 > Archive path: `docs/plans/26-winter/` (merged via PR after review approval)
 
@@ -13,6 +13,7 @@ Java host integration cases are listed in [Java SDK FIT](#java-sdk-fit). Cross-l
 | v0.3 | 2026-11-23 | Integration Testing WG | Eight review-requested cases added; 28 FIT rows. |
 | v0.4 | 2026-12-01 | Integration Testing WG | Refresh to `workflow-exec-engine` 0.1.2 (source revision `7bc677ce52`): stale items S1-S10 fixed, 7 new Python FIT rows (35 total), and the Java parity cases recorded in the DFX/DFC table `testcases-workflow-engine-sdk-dfx.csv` (3 rows). The automation statement now reads "designed, automation in progress". |
 | v0.5 | 2026-12-01 | Integration Testing WG | Add three Java host FIT cases on `60edbfe` for dynamic PSOP execution, center reporting recovery, cancellation and parallel DAG joins |
+| v0.6 | 2026-12-17 | Integration Testing WG | Align the Python baseline with `workflow-exec-engine` 1.0.0 (tag `v1.0.0`, revision `b418ca81`); record that all 38 FIT and 3 DFX rows have executable mappings. The Java baseline remains on its pinned source revision until Java 1.0.0 is released. Verification-source line anchors captured against 0.1.2 are retained for now and refreshed with the 1.0.0 test report. |
 
 ---
 
@@ -20,7 +21,7 @@ Java host integration cases are listed in [Java SDK FIT](#java-sdk-fit). Cross-l
 
 ### 1.1 Purpose
 
-This plan defines the Feature Integration Test (FIT) for `workflow-engine-sdk` in the `26-winter` milestone. The feature delivers a lightweight Multi-Agent Workflow Engine SDK in two language implementations — `workflow-engine-sdk-python` (distribution `workflow-exec-engine`, reviewed source revision `7bc677ce52`, `__version__ == 0.1.2`; 0.1.2 is not on PyPI, so it is installed from source per the README) and `workflow-engine-sdk-java` (`net.openan.workflow.sdk:workflow-engine`, source coordinate `0.1.0-SNAPSHOT`, last tag `v0.1.2`; each test profile pins its source revision) — that performs protocol-level scheduling over a PSOP DAG and AgentCard Skills: task dispatch, state synchronization, execution reporting, and result callbacks.
+This plan defines the Feature Integration Test (FIT) for `workflow-engine-sdk` in the `26-winter` milestone. The feature delivers a lightweight Multi-Agent Workflow Engine SDK in two language implementations — `workflow-engine-sdk-python` (distribution `workflow-exec-engine`, released version `1.0.0`, source tag `v1.0.0` at `b418ca81`; published on PyPI) and `workflow-engine-sdk-java` (`net.openan.workflow.sdk:workflow-engine`, source coordinate `0.1.0-SNAPSHOT`, last tag `v0.1.2`; each test profile pins its source revision) — that performs protocol-level scheduling over a PSOP DAG and AgentCard Skills: task dispatch, state synchronization, execution reporting, and result callbacks.
 
 The goals verified here are:
 
@@ -45,7 +46,7 @@ Business logic (context construction, conditional routing decisions, A2A-T conte
 
 **Out of scope**:
 
-- Unit-level boundary testing inside each SDK repository — both repos already ship `test_*.py` / `WorkflowExecutorTest` suites (`workflow-engine-sdk-python/test_*.py`, `workflow-engine-sdk-java/workflow-engine/src/test/java/...`).
+- Unit-level boundary testing inside each SDK repository — both repos already ship `test_*.py` / `WorkflowExecutorTest` suites (`workflow-engine-sdk-python/tests/test_*.py`, `workflow-engine-sdk-java/workflow-engine/src/test/java/...`).
 - LLM-generated business content quality; every case asserts structure, status, identifiers, and deterministic projections only.
 - Performance, stress, long-duration stability, TLS/mTLS hardening, credential encryption, and protocol-log redaction, which are DFX and tracked separately (`agent_credentials.example.json` and `SensitiveDataRedactor` behaviour is only touched where a business failure message must stay readable).
 - Negotiation-T interaction-loop depth, Authorization-T and Notification-T channel lifecycles. The SDK implements them, but they belong to the A2A-T protocol feature; this plan asserts Task-T traffic only.
@@ -60,8 +61,8 @@ Business logic (context construction, conditional routing decisions, A2A-T conte
 | OpenAN Test Checklist | `docs/openan-test-checklist.md` |
 | Feature proposal | https://github.com/project-openan/orchestration-center/issues/79 |
 | Feature handover issue | https://github.com/project-openan/integration-test/issues/13 |
-| Python SDK design | `workflow-engine-sdk-python/DESIGN.md` |
-| Python SDK integration guide | `workflow-engine-sdk-python/DEVELOPER_GUIDE.md`, `workflow-engine-sdk-python/README.md` |
+| Python SDK design | `workflow-engine-sdk-python/docs/DESIGN.md` |
+| Python SDK integration guide | `workflow-engine-sdk-python/docs/DEVELOPER_GUIDE.md`, `workflow-engine-sdk-python/docs/README_en.md` |
 | Java SDK design | `workflow-engine-sdk-java/docs/en/DESIGN.md` |
 | Java SDK API reference | `workflow-engine-sdk-java/docs/en/API_REFERENCE.md`, `docs/en/BUSINESS_CALLBACKS.md` |
 | Component API documentation | Registry Center API Reference (`/rest/v1/registry-center/agent-cards`), Orchestration Center API Reference (`/api/v1/orchestrate/*`) |
@@ -76,7 +77,7 @@ Business logic (context construction, conditional routing decisions, A2A-T conte
 
 | Component | Repository | Version/Build | Test Layer | Notes |
 |------|------|----------|----------|------|
-| Workflow Engine SDK (Python) | `workflow-engine-sdk-python` | source revision `7bc677ce52`, `0.1.2` (`workflow_engine.__version__`); 0.1.2 is not on PyPI, so source install via `pip install -e .` | FIT (primary) + UT (module repo) | `WorkflowExecutor`, `WorkflowEngineClient`, `A2ATransport`, `execute_psop`, `RegistryClient`, `ExecutionReporter`, `CenterExecutionReporting`, `ContentCapture` |
+| Workflow Engine SDK (Python) | `workflow-engine-sdk-python` | tag `v1.0.0` (`b418ca81`), `1.0.0` (`workflow_engine.__version__`); published on PyPI | FIT (primary) + UT (module repo) | `WorkflowExecutor`, `WorkflowEngineClient`, `A2ATransport`, `execute_psop`, `RegistryClient`, `ExecutionReporter`, `CenterExecutionReporting`, `ContentCapture` |
 | Workflow Engine SDK (Java) | `workflow-engine-sdk-java` | FIT source revision `60edbfe`, DFX source revision `79be18b18f`, source coordinate `0.1.0-SNAPSHOT` (last tag `v0.1.2`) | FIT + UT (module repo) + DFX/DFC | `ExecutePsop`, `WorkflowExecutor`, `ControlPoint`, `RegistryClient`, `CenterExecutionReporting`, `ExecutionReporter`; the Java surface in Appendix A backs the DFX/DFC rows of §12 |
 | Reference host agent | `openan-demo/mockagent` | `mockagent_engine` (workflow mode enabled) | FIT dependency | Hosts PSOPs via `execute_psop`; SELF_LOOP steps local, remote steps dispatched over `A2ATransport` |
 | Stub agent fleet | `openan-demo/mockagent/agents/an-l4-*` | 20 instances, ports 9101-9120 or gateway prefix `/agents/<id>` | FIT dependency | AgentCards in `registry_seed/agentcard.json`, `provider.organization=OpenAN-Stub`, declare Task-T / Negotiation-T / Authorization-T / Notification-T |
@@ -119,7 +120,7 @@ The module under test is the SDK only. `mockagent`, `registry-center`, and `orch
 
 ### 3.4 Automation Strategy
 
-- All 38 FIT rows are designed and automatable (30 P0/P1, 8 P2). The CSV maps 19 Python cases and one Java case to executable tests. The remaining 16 Python and two Java cases await implementation.
+- All 38 FIT rows are designed and automatable (30 P0/P1, 8 P2). The CSV maps 35 Python cases and three Java cases to executable tests; all three DFX/DFC rows also map to executable Java tests.
 - Use pytest with pytest-asyncio for Python and a JDK 17/Maven harness for Java host FIT. The three parity cases remain in the DFX/DFC table.
 - `execution` label layering: `smoke` (9 rows, the P0 core path, PR gate) / `full` (29 rows, daily); the DFX/DFC table adds one `smoke` (P0 parity) and two `full` rows.
 - Failure archive: event stream, SDK protocol log (only when `WORKFLOW_ENGINE_PROTOCOL_LOGGING=true`), mockagent access log, and the compose service logs of the failing service.
@@ -138,7 +139,7 @@ The [shared FIT table](testcases-workflow-engine-sdk.csv) identifies Java rows b
 | `FIT-workflow-engine-sdk-java-host-execution-002` (P1) | Complete business execution while reporting is unavailable, deliver the pending report after recovery, then check cancellation in a separate run. |
 | `FIT-workflow-engine-sdk-java-host-execution-003` (P1) | In one SDK run, dispatch both ready branches over Task-T and verify that exactly one local aggregation consumes both replies even when they finish out of order. |
 
-`java-host-execution-001` maps to the JUnit harness in `e2e/workflow-engine-sdk-java/`. Fault recovery and parallel branch joining remain planned.
+`java-host-execution-001` through `-003` map to the JUnit harness in `e2e/workflow-engine-sdk-java/`.
 
 
 | Scenario ID | Scenario Description | Components | Priority | Notes |
@@ -285,7 +286,7 @@ The suite reuses `e2e/.env.template` (`REGISTRY_CENTER_URL`, `REGISTRY_CA_CERT`,
 
 | Risk | Impact | Mitigation |
 |------|---------|---------|
-| `workflow-exec-engine` `0.1.2` is source-only — the README states the version note "does not mean this version has been published to PyPI" | Test environment cannot install from an index; PyPI `0.1.0` may behave differently | Pin the reviewed source revision `7bc677ce52` and install with `pip install -e .`; record the commit in the report; do not overwrite a published coordinate |
+| `workflow-exec-engine` 1.0.0 is published on PyPI and is the version required by orchestration-center v1.2.0 | A test environment that still carries 0.1.2 can pass older behaviour while missing 1.0.0's send-result, reporting and validation changes | Install `workflow-exec-engine==1.0.0` from PyPI or the `v1.0.0` source tag; record the installed version in the test report and re-run after upgrading |
 | Java↔Python contract divergence is out of FIT scope, so this plan cannot prove portability itself | A reader could mistake the plan's passing FIT rows for cross-language parity | Parity is carried by the DFX/DFC table delivered this cycle (`testcases-workflow-engine-sdk-dfx.csv`, §12); §1.2, §3.2 and Appendix B carry the exact divergence evidence those rows inherit: Java history keys `taskId`/`errorCode`/`errorDetails` plus an extra `success` field in `task_response`, versus Python `task_id`/`error_code`/`error_details`; and Python's `Invalid workflow: ` prefix with `; `-joined fragments versus Java's single-purpose `IllegalArgumentException` text. The Python half of this evidence is asserted here in `dag-execution-001` and `dag-execution-004`, so it cannot silently drift before the DFX/DFC table is executed |
 | Java release boundary: Maven Central publishes `0.1.1`, while the source coordinate is `0.1.0-SNAPSHOT` (last tag `v0.1.2`) and center HTTP authentication/TLS, PSOP account login and task-state-independent Notification-T handling are unreleased in source | The DFX/DFC rows could accidentally test unreleased behaviour or an assumed `0.1.1` surface | Every DFX/DFC row pins the source revision `79be18b18f` and treats `0.1.1` as a released coordinate only where the README documents it; unreleased surface is asserted against the pinned revision and recorded in the row's verification source |
 | The SDK has no persistence store; state persistence is entirely the host's `on_finish` hook | A reviewer may expect "state persistence" to be an SDK feature | `state-sync-003` asserts the hook contract (arguments, ordering, snapshot boundary) and this plan states the boundary explicitly |
@@ -352,7 +353,7 @@ The Java column documents the contract evidence for the DFX/DFC table in §12. T
 3. **Key-naming divergence owned by DFX (DFC).** Python history keys are `task_id`/`error_code`/`error_details` (`workflow_engine/core/executor.py#L303-L309`); Java equivalents are `taskId`/`errorCode`/`errorDetails` and Java's `task_response` payload additionally carries `success` (`WorkflowExecutor.java#L917,L928`). This plan asserts only the Python names (`dag-execution-001`); the cross-language mapping is owned by `DFX-workflow-engine-sdk-compatibility-003` (§12).
 4. **Invalid-graph message divergence owned by DFX (DFC).** Python prefixes `"Invalid workflow: "` and joins fragments with `"; "` (`workflow-engine-sdk-python/workflow_engine/core/workflow_validator.py#L37-L77`); Java throws single-purpose `IllegalArgumentException` messages and converts them into a failed `ExecutionResult` (`WorkflowExecutor.java#L557-L580,L795-L865`). `dag-execution-004` asserts the Python prefix and joining; the Java comparison is owned by `DFX-workflow-engine-sdk-compatibility-003` (§12).
 5. **`mockagent` scenario and workflow runtime directories are absent** from the checked-out tree, so this plan does not depend on them; all PSOPs are case-owned fixtures.
-6. **`workflow-exec-engine 0.1.2` is not published** per the SDK README; the reviewed source revision is `7bc677ce52` and the harness installs it from source. If CI can only install from PyPI, `0.1.0` would be used and the affected cases must be re-baselined.
+6. **`workflow-exec-engine 1.0.0` is published on PyPI** (tag `v1.0.0`, revision `b418ca81`); the harness installs `workflow-exec-engine==1.0.0`. The 1.0.0 layout moves tests under `tests/`, documentation under `docs/`, and reporting under `workflow_engine/observation/`; source-line anchors in the case notes are re-anchored with the 1.0.0 test report.
 7. **`mockagent` workflow mode needs `a2a-t-sdk` and, for LLM mode, a live model endpoint.** The FIT harness uses the deterministic `ControlPoint` payload path (dataset template or plain text), never the LLM path.
 8. **`registry_seed/agentcard.json` currently holds 26 AgentCards** (20 AN L4 fleet cards plus 6 legacy stub cards). `task-dispatch-004` asserts `N >= 21` and re-reads the live count before and after the run, so seed trimming does not break the case but an accidental mass deletion still fails it.
 9. **PSOP `skill` values are AgentCard skill display names**, not ids (for example `Analysis and Evaluation` on `mockagent_an-l4-ran-agent`, `Service Assurance Root Cause Analysis` on `mockagent_an-l4-service-assurance-agent`). The fixtures must use those exact strings. `openan-demo/mockagent/mockagent_engine/workflow_mode.py#L56-L70,L195-L230` treats the PSOP skill as the AgentCard display name and only uses `AGENT_SKILL_TEMPLATE_MAP` for its own `("Assurance Agent", "Recovery Policy Dispatch")` override; the AN L4 cards are not in that map and resolve through `AGENT_TEMPLATE_MAP` or the fallback path, so no case may assume a skill-map hit.

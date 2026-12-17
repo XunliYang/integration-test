@@ -66,7 +66,7 @@ Registry Center :5000 <---- cards ----          SPN Domain Agent City1 :26335 /a
 | `registry-center` (HTTPS :5000) | AgentCard registration and discovery for the Host Agent and the two workers | Started by the environment; `REGISTRY_ACCESS_TOKEN` for the test client |
 | `orchestration-center` backend (:5001) | PSOP storage, Orchestration-driven execution, SSE relay, execution records | `persistence_mode=file`, `deployment_mode=single`, `agent_registry_url` -> registry; its `models.yaml` chat model points at the Mock LLM |
 | `orchestration-center/samples` | `Host Agent` (`https://127.0.0.1:8904`), `SPN Domain Agent City1` (:26335), `SPN Domain Agent City2` (:26336), started with `python -m samples.start_agents_server` | `.env` with `A2AT_LLM_BASE_URL` -> Mock LLM and `HOST_ORCHESTRATION_*` credentials; self-signed TLS (`AGENTS_VERIFY_TLS=false`) |
-| `workflow-exec-engine` (inside the Host Agent) | Executes the PSOP, drives the Negotiation-T loop (`max_negotiation_exchanges=3`) | `>=0.1.2,<0.2` |
+| `workflow-exec-engine` (inside the Host Agent) | Executes the PSOP, drives the Negotiation-T loop (`max_negotiation_exchanges=3`) | `==1.0.0` |
 | `a2a-t-sdk` (inside Host Agent and workers) | Task-T content generation and validation, Negotiation-T proposal / accept-reject / abort content | `>=1.2.0,<2` |
 | Mock LLM | Answers every LLM call of the components with scripted responses; exposes a control API to the test | Test-owned: `e2e/system-integration/utils/mock_llm/` |
 
