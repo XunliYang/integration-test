@@ -20,6 +20,9 @@ def make_sample_agent_card(name: str | None = None) -> dict:
         "version": "1.0.0",
         "provider": {"organization": "e2e-openan-installation"},
         "capabilities": {},
+        "supportedInterfaces": [
+            {"url": "https://example.invalid/a2a", "protocolBinding": "JSONRPC"}
+        ],
         "defaultInputModes": ["text"],
         "defaultOutputModes": ["text"],
         "skills": [

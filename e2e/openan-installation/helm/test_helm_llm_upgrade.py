@@ -10,7 +10,6 @@ from utils.helm_install import (
     platform_base,
     require_helm_env,
     uninstall_online_helm,
-    values_path,
     wait_pods_ready,
 )
 from utils.llm_reconfig import (
@@ -22,7 +21,6 @@ from utils.llm_reconfig import (
     require_stub_host,
     secret_value,
     semantic_query,
-    set_values_llm,
     start_stub,
     wait_pods_replaced,
 )
@@ -43,7 +41,7 @@ LLM_SECRETS = {"registry": ("openan-rc-runtime", "LLM_CHAT_API_KEY"),
 
 def _deploy_against_stub(cfg, cleanup, stem: str, request):
     """Configure and deploy the online stack with both centres on the stub (KEY_BEFORE, MODEL_BEFORE)."""
-    stub = start_stub(cleanup, [KEY_BEFORE], request)
+    stub = start_stub(cleanup, [KEY_BEFORE, KEY_AFTER], request)
     cfg = dataclasses.replace(cfg, llm_model=MODEL_BEFORE, llm_api_url=stub.chat_url(), llm_api_key=KEY_BEFORE)
     configure = configure_online_helm(cfg, evidence_stem=f"{stem}-configure")
     assert configure.exit_code == 0, configure.output
@@ -59,12 +57,20 @@ def _assert_stub_served(stub, after: int, key: str, model: str, moment: str) -> 
     assert models == {model}, f"{moment}: the LLM stub received requests for models {sorted(models)}, expected only {model}"
 
 
-def _redeploy_with(cfg, cleanup, stem: str, **changes) -> None:
-    """Change the chat settings in a copy of the wizard's values file and redeploy it in place."""
-    changed = values_path(cfg).with_name("deployment.llm-changed.json")
-    cleanup.add("remove the changed values file", lambda: changed.unlink(missing_ok=True))
-    set_values_llm(values_path(cfg), changed, **changes)
-    redeploy = install_values(cfg, values=changed, evidence_stem=f"{stem}-redeploy")
+def _redeploy_with(cfg, cleanup, stem: str, *, model: str | None = None, url: str | None = None,
+                   api_key: str | None = None) -> None:
+    """Re-run the online wizard with changed chat settings and redeploy the generated values in place."""
+    changes = {}
+    if model is not None:
+        changes["llm_model"] = model
+    if url is not None:
+        changes["llm_api_url"] = url
+    if api_key is not None:
+        changes["llm_api_key"] = api_key
+    cfg = dataclasses.replace(cfg, **changes)
+    configure = configure_online_helm(cfg, evidence_stem=f"{stem}-redeploy-configure")
+    assert configure.exit_code == 0, configure.output
+    redeploy = install_values(cfg, evidence_stem=f"{stem}-redeploy")
     assert redeploy.exit_code == 0, redeploy.output
     assert wait_pods_ready(FULL_STACK_PODS), kubectl(["-n", "openan", "get", "pods"]).output
 

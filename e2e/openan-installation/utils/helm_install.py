@@ -144,8 +144,8 @@ def wizard_answers(
             # asked before the admin password, and the admin prompt is shown
             # only when orchestration is selected.
             (r"registry signing material", "auto"),
-            (r"(postgres|database|mysql|SQL)[\w ]{0,30}password", db_password),
-            (r"admin[\w ]{0,30}password", cfg.admin_password),
+            (r"(?:database|postgres(?:ql)?|mysql|external SQL) password[^\n]*:", db_password),
+            (r"(?:initial\s+)?admin password[^\n]*:", cfg.admin_password),
             # HTTPS self-signed (default yes): gen_certs.py lives at
             # <repo-root>/tool/gen_certs.py and configure.py resolves it via
             # parents[2], so the default path works on a full repo checkout.
